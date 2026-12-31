@@ -1,0 +1,185 @@
+/* A single expedition-journal design system. All art is captured from the
+   original game, not a separate illustration or a proprietary UI. */
+:root{--ui-ink:#142a2e;--ui-panel:#1b3538;--ui-paper:#f7ead4;--ui-muted:#aebfba;--ui-line:#c7b28b42;--ui-gold:#e7c891;--ui-accent:#9fe3dc;--ui-serif:"Noto Serif CJK SC","Songti SC","STSong","SimSun",Georgia,serif;}
+body{font-family:"Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif}
+#title-screen.active{isolation:isolate;justify-content:flex-start;align-items:center;padding:clamp(28px,6vh,70px) clamp(24px,6vw,100px);overflow:auto;background:#172e32 url("../../assets/chapters/cover.jpg") center right/cover no-repeat;backdrop-filter:none;-webkit-backdrop-filter:none}
+#title-screen:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#13292f 0%,#13292ff7 20%,#13292fbd 38%,#142b302a 67%,#142b3024 100%),linear-gradient(0deg,#14292f9e,transparent 32%)}
+html.desktop-mode #title-screen.active{background:#172e32 url("../../assets/chapters/cover.jpg") center right/cover no-repeat;align-items:center;justify-content:flex-start}
+#title-screen .title-card,html.desktop-mode #title-screen .title-card{width:min(400px,46vw);max-width:none;padding:0;margin:0;text-align:left;background:none;color:var(--ui-paper);border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+#title-screen .title-emblem{justify-content:flex-start;color:var(--ui-gold);margin:0 0 8px}
+#title-screen .title-emblem svg{width:48px;height:48px}
+#title-screen .title-en{font-size:11px;letter-spacing:.32em;color:var(--ui-gold);margin:0 0 8px;text-align:left}
+#title-screen .title-card h1{font-family:var(--ui-serif);font-size:clamp(36px,5.8vw,78px);line-height:1.13;letter-spacing:.13em;font-weight:600;color:var(--ui-paper);margin:0;text-indent:0;white-space:nowrap;text-shadow:0 3px 20px #0c1e2399}
+#title-screen .title-tagline{font-size:clamp(12px,1.1vw,15px);line-height:1.65;color:#c6d1c8;letter-spacing:.055em;margin:18px 0 32px}
+#title-screen .title-actions{max-width:330px;width:100%;align-items:stretch;gap:8px}
+#title-screen .title-actions button{font-family:inherit;position:relative;text-align:left;min-height:45px;display:flex;align-items:center;justify-content:space-between;width:100%;font-weight:500;letter-spacing:.07em;padding:11px 15px;border-radius:3px;box-shadow:none;border:1px solid var(--ui-line);color:var(--ui-paper);background:#20383bce;transition:background .15s,border-color .15s}
+#title-screen button[style*="display: none"],#title-screen button[style*="display:none"]{display:none!important}
+#title-screen .title-actions .title-cta{background:var(--ui-gold);border-color:var(--ui-gold);color:#1b3033}
+#title-screen .title-actions button:after{content:"›";font-size:22px;line-height:1;color:var(--ui-gold);opacity:.9}
+#title-screen .title-actions .title-cta:after{color:#1b3033}
+#title-screen .title-actions button:hover{background:#385451;border-color:#d9c18c;color:#fff3df}
+#title-screen .title-sub-actions{width:100%;display:flex;gap:8px}
+#title-screen .title-sub-actions button{flex:1 1 0}
+#title-screen .title-actions .desktop-quit{background:transparent;border-color:transparent;color:#b5c4bf;min-height:32px;padding-left:0}
+#title-screen .title-actions .desktop-quit:after{display:none}
+.title-top-actions{gap:8px}
+#title-screen .title-top-actions .icon-btn,#title-screen .desktop-text-button{background:#193136df;border:1px solid var(--ui-line);color:var(--ui-paper);height:40px;min-width:40px;border-radius:4px;font:13px/1.2 inherit;box-shadow:none}
+.desktop-build{font-size:11px!important;letter-spacing:.15em;color:#b4c4be!important}
+#title-cover-caption{position:absolute;right:clamp(18px,4vw,64px);bottom:clamp(18px,4vh,42px);text-align:right;color:#f3ead5;text-shadow:0 1px 8px #112b31;font:13px/1.7 var(--ui-serif);pointer-events:none}
+#title-cover-caption span{display:block;color:#d1dbc9;font:10px/1.7 system-ui,sans-serif;letter-spacing:.17em}
+#title-controller-status{color:#bacbc5;font-size:11px;letter-spacing:.03em;line-height:1.4;margin-top:16px;display:flex;gap:8px;align-items:center}
+#title-controller-status::before{content:"";width:6px;height:6px;background:#8fa3a1;border-radius:50%;flex:none}
+#title-controller-status[data-connected="true"]::before{background:var(--ui-accent);box-shadow:0 0 8px #a3dec87a}
+#title-controller-status [data-pad-device]{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.modal-backdrop{background:rgba(10,23,27,.76);backdrop-filter:blur(7px)}
+.modal-content,#desktop-settings,#journey-menu,#pad-code-dialog{color:var(--ui-paper);background:var(--ui-ink);border:1px solid #a9997868;border-radius:7px;box-shadow:0 27px 80px #09171991}
+.modal-content{padding:24px;color:var(--ui-paper)}
+.modal-header{border-bottom:1px solid var(--ui-line);padding-bottom:12px;margin-bottom:14px}
+.modal-header h3,.victory-content h3,.finale-content h3,.desktop-dialog-head h2{font-family:var(--ui-serif);font-weight:600;color:var(--ui-paper);letter-spacing:.07em}
+.modal-header h3{font-size:24px;margin:0}
+.modal-content p,.modal-content .coop-help,.modal-content .coop-label,.modal-content .coop-status-line,.finale-desc,.victory-content p{color:#c9d5ce;line-height:1.6}
+.modal-content .primary-btn,.desktop-confirm{background:var(--ui-gold);color:#173033;border:1px solid var(--ui-gold);border-radius:4px;box-shadow:none}
+.modal-content .glass-btn,.modal-content .close-btn,.desktop-setting button,.desktop-setting select,.desktop-close{background:#254044;color:var(--ui-paper);border:1px solid var(--ui-line);border-radius:4px;box-shadow:none}
+.modal-content .glass-btn:hover,.modal-content .close-btn:hover{background:#3d5c57}
+#level-modal .modal-content{width:min(1120px,94vw);max-width:none;max-height:90dvh;padding:24px;overflow:auto}
+#level-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.level-card{min-width:0;display:grid;grid-template-columns:35px minmax(0,1fr);grid-template-rows:auto auto;align-items:start;gap:8px;padding:0 0 12px;border:1px solid #b3afa23a;border-radius:5px;background:#233d40;color:var(--ui-paper);overflow:hidden;box-shadow:none;transition:border-color .15s,background .15s}
+.level-card-image{width:100%;grid-column:1/-1;aspect-ratio:16/8.5;display:block;object-fit:cover;background:#354a4a;filter:saturate(.91);border-bottom:1px solid var(--ui-line)}
+.level-card .level-badge{align-self:start;margin:2px 0 0 9px;width:auto;height:auto;background:transparent;border:0;border-radius:0;color:var(--ui-gold);font-family:Georgia,serif;font-size:21px;font-weight:400;line-height:1.5}
+.level-card-info{padding-right:9px;min-width:0}
+.level-card-info h4{font-size:14px;font-weight:600;color:var(--ui-paper);line-height:1.5;white-space:normal;overflow-wrap:anywhere}
+.level-card-info p{font:10px/1.45 system-ui,sans-serif;color:var(--ui-muted);margin-top:4px;white-space:normal}
+.level-card-time,.level-card-lock{grid-column:2;margin:0 9px 0 0;justify-self:start;color:var(--ui-gold);background:#182c30;border:0;font-size:11px}
+.level-card:hover,.level-card.current{border-color:var(--ui-gold);background:#2c4a4b;transform:none}
+.level-card.locked{opacity:.47}.level-card.locked img{filter:grayscale(.6)}
+.coop-modal-content{max-width:min(580px,94vw)}
+.coop-room-display,.vstat,.kpi-card{background:#203a3d;border:1px solid var(--ui-line);color:var(--ui-paper);border-radius:4px}
+.coop-code-big,.victory-chapter-tag,.finale-sub,.vstat strong,.kpi-card strong{color:var(--ui-gold)}
+.coop-row input,.coop-join-box input,.social-compose input{background:#10282d;color:var(--ui-paper);border:1px solid var(--ui-line);border-radius:4px;user-select:text;-webkit-user-select:text}
+.coop-row input::placeholder,.coop-join-box input::placeholder,.social-compose input::placeholder{color:#a4b6b2}
+#ui-overlay{padding: max(18px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+.game-header{justify-content:space-between;gap:10px}
+#desktop-chapter{max-width:36vw;color:#f8eedb!important;text-shadow:0 2px 7px #10242d,0 0 10px #132b31;pointer-events:none}
+#desktop-chapter .chapter-kicker{display:none}
+#desktop-chapter h2{font-family:var(--ui-serif);font-size:clamp(16px,1.8vw,24px);font-weight:600;margin:0 0 3px!important;letter-spacing:.055em!important;line-height:1.4}
+#desktop-chapter .chapter-en{font-size:10px;color:#edf0db;letter-spacing:.16em}
+.game-header .header-actions{display:flex;flex-direction:row;gap:6px;align-items:center}
+#ui-overlay .icon-btn,.orbit-btn,.hint-trigger,#btn-tools{background:#193438ed;color:var(--ui-paper)!important;border:1px solid #e1cc9759;border-radius:5px;box-shadow:0 3px 12px #11283130;backdrop-filter:none;font-weight:500}
+#ui-overlay .icon-btn{width:41px;height:40px}
+#ui-overlay .icon-btn:hover,.orbit-btn:hover,.hint-trigger:hover{background:#36504c;border-color:var(--ui-gold)}
+#ui-overlay .icon-btn[aria-pressed="true"]{background:#3e6863!important;color:#fff5da!important;border-color:var(--ui-accent)}
+#coop-banner{background:#193438ef;color:var(--ui-paper);border:1px solid var(--ui-line);border-radius:5px;box-shadow:0 3px 14px #12283140}
+#coop-banner .coop-dot{background:var(--ui-accent);box-shadow:0 0 8px #a8e6d5}
+#social-dock .social-toggle,#social-dock button,#resonance-dock,#next-hint-status,#journey-controls,.social-panel,.hint-panel{background:#193438f3;color:var(--ui-paper);border:1px solid var(--ui-line);border-radius:5px;box-shadow:0 4px 18px #102b3136}
+#social-dock .social-toggle,#resonance-dock,#next-hint-status,#journey-controls{font-family:inherit}
+#social-dock .social-toggle{font-size:12px}
+#resonance-dock .resonance-heading,.next-hint-header{color:#b5cdc4}
+#resonance-dock #resonance-skill,#resonance-dock #resonance-left,#resonance-dock #resonance-share,#social-dock .social-compose button{border-radius:3px;border:1px solid #eccb8d52}
+#resonance-dock #resonance-skill{background:#b0e2da;color:#19393b}
+#resonance-dock[data-role="1"] #resonance-skill{background:#e7c891;color:#293934}
+#next-hint-marker{background:#17383b;color:#f7e6b9;border-radius:4px}
+#journey-controls{padding:8px 10px;max-width:min(360px,45vw);text-align:left;bottom:66px}
+.journey-controls-main,.journey-controls-detail{display:flex;gap:7px 12px;flex-wrap:wrap;align-items:center;color:#dce7da;line-height:1.4}
+.journey-controls-detail{margin-top:4px;font-size:10px}
+.pad-hint-item{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.pad-key{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:19px;padding:0 4px;color:#f5e7c9;background:#253f42;border:1px solid #d6bd8b77;border-radius:4px;font:600 10px/1 system-ui,sans-serif}
+.pad-key.face{border-radius:50%;min-width:19px;width:19px;padding:0}
+[data-pad-focus="true"]{outline:2px solid #ffe0a4!important;outline-offset:2px!important;box-shadow:0 0 0 4px #152e32,0 0 18px #f9dd9870!important}
+#level-grid [data-pad-focus="true"]{outline-offset:-2px!important}
+#gamepad-settings-status{font-size:12px;color:var(--ui-muted);padding:8px 0;overflow-wrap:anywhere}
+#gamepad-test{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:7px}
+#gamepad-test .pad-key.active{background:var(--ui-gold);color:#142a2e}
+#desktop-settings,#journey-menu,#pad-code-dialog{max-width:min(520px,94vw);width:100%;max-height:88dvh;overflow:auto;margin:auto;padding:0}
+#desktop-settings form,#journey-menu .journey-menu-inner,#pad-code-dialog .pad-code-inner{padding:24px}
+#desktop-settings::backdrop,#journey-menu::backdrop,#pad-code-dialog::backdrop{background:#0c2025ae;backdrop-filter:blur(5px)}
+.desktop-dialog-head,.desktop-setting{border-color:var(--ui-line)}
+.desktop-settings-help{color:#c7d2cf;line-height:1.6;font-size:12px;margin:13px 0}
+.desktop-setting{padding:13px 0;font-size:13px}
+.journey-menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.journey-menu-grid button,#pad-code-dialog button{background:#274348;border:1px solid var(--ui-line);border-radius:4px;color:var(--ui-paper);padding:11px;font:inherit;font-size:13px;cursor:pointer}
+.journey-menu-grid button:first-child{grid-column:1/-1;background:var(--ui-gold);color:#142a2e}
+.journey-menu-grid button[hidden],#pad-code-dialog [hidden]{display:none}
+#pad-code-value{font:600 26px/1.3 monospace;letter-spacing:7px;text-align:center;color:var(--ui-gold);padding:10px}
+.pad-code-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.pad-code-actions{display:flex;justify-content:space-between;gap:8px;margin-top:10px}
+#pad-code-dialog .pad-code-actions button{flex:1}
+#pad-code-dialog .pad-code-actions button:disabled{opacity:.4}
+.menu-note{font-size:11px;color:var(--ui-muted);line-height:1.6}
+#gamepad-menu-prompt{position:absolute;bottom:14px;right:20px;pointer-events:none;z-index:100;font-size:12px;color:var(--ui-paper);background:#193438e8;padding:6px 9px;border-radius:4px}
+#gamepad-menu-prompt[hidden]{display:none}
+body:has(dialog[open]) #gamepad-menu-prompt{display:none}
+@media(max-width:1050px){#level-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){#level-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.level-card-info h4{font-size:12px}#level-modal .modal-content{padding:16px}}
+@media(max-height:500px) and (orientation:landscape){
+ #title-screen.active,html.desktop-mode #title-screen.active{padding:20px 5vw;align-items:center}
+ #title-screen .title-card,html.desktop-mode #title-screen .title-card{width:min(45vw,330px)}
+ #title-screen .title-emblem svg{width:28px;height:28px}
+ #title-screen .title-en{font-size:9px;margin-bottom:3px}
+ #title-screen .title-card h1{font-size:clamp(30px,5vw,48px)}
+ #title-screen .title-tagline{margin:8px 0 12px;font-size:11px}
+ #title-screen .title-actions{gap:5px}
+ #title-screen .title-actions button{min-height:32px;padding:6px 10px;font-size:12px;height:auto}
+ #title-screen .title-actions .desktop-quit{min-height:28px}
+ #title-controller-status{margin-top:8px;font-size:10px}
+ #title-cover-caption{font-size:10px;bottom:13px;right:18px}
+ #level-modal .modal-content{padding:13px;max-height:90dvh}
+ #level-modal .modal-header{padding-bottom:4px;margin-bottom:8px}
+ #level-modal .modal-header h3{font-size:19px}
+ #level-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+ .level-card-info h4{font-size:11px}.level-card-info p{font-size:9px}.level-card{padding-bottom:8px;gap:5px;grid-template-columns:28px minmax(0,1fr)}
+ #ui-overlay{padding:12px max(15px,env(safe-area-inset-right)) 12px max(15px,env(safe-area-inset-left))}
+ #desktop-chapter{max-width:27vw;position:static!important}
+ #desktop-chapter h2{font-size:13px!important}
+ #desktop-chapter .chapter-en{display:none}
+ #ui-overlay .icon-btn{width:36px;height:36px}
+ .game-header .header-actions,html.palace-chapter:not(.desktop-mode) .header-actions{display:grid;grid-template-columns:repeat(2,36px);gap:4px}
+ html.palace-chapter:not(.desktop-mode) .header-actions .icon-btn{width:36px;height:36px;min-width:36px;min-height:36px}
+ #coop-banner{left:50%;max-width:38vw;font-size:10px;top:12px;padding:6px 9px}
+ #next-hint-status{bottom:48px;right:58px;max-width:185px}
+ #journey-controls{bottom:50px;right:12px;max-width:42vw;padding:5px 7px;font-size:10px}
+ .journey-controls-main,.journey-controls-detail{gap:4px 6px;font-size:9px}
+ .pad-key{height:16px;min-width:18px;font-size:9px}
+ #desktop-settings form,#journey-menu .journey-menu-inner,#pad-code-dialog .pad-code-inner{padding:15px}
+ #gamepad-menu-prompt{bottom:7px;right:8px}
+}
+@media(max-width:560px) and (orientation:portrait){
+ #title-screen.active,html.desktop-mode #title-screen.active{padding:30px 24px;background-position:68% 0;background-size:auto 65%}
+ #title-screen:before{background:linear-gradient(0deg,#142b30 18%,#142b30eb 44%,#142b3050 82%,#142b3020)}
+ #title-screen .title-card,html.desktop-mode #title-screen .title-card{width:100%;margin-top:auto;max-width:340px}
+ #title-cover-caption{display:none}
+ #level-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .game-header .header-actions{display:grid;grid-template-columns:repeat(2,35px)}
+ #ui-overlay .icon-btn{width:35px;height:35px}
+}
+@media(prefers-reduced-motion:reduce){#title-screen .title-actions button,.level-card{transition:none}}
+/* Fit the whole architectural cover to the right, retaining a quiet menu strip. */
+@media(min-width:800px) and (min-height:501px){
+ #title-screen.active,html.desktop-mode #title-screen.active{background-size:auto 88%;background-position:calc(100% + 6vw) center;background-color:#172e32}
+ #title-screen:before{background:linear-gradient(90deg,#13292f 0%,#13292ff9 22%,#13292fba 38%,#13292f10 67%),linear-gradient(0deg,#14292f80,transparent 23%,transparent 84%,#14292f55)}
+}
+/* The primary HUD has just the actions used during play. Everything else
+   remains available from the menu, rather than a row of utility buttons. */
+#game-tools #btn-home,#game-tools #btn-menu,#game-tools #btn-restart,#game-tools #btn-coop-in-game,#game-tools #btn-mute{display:none}
+#game-tools #btn-journey-menu{width:auto;padding:0 13px;min-width:58px}
+#game-tools #btn-next-hint{width:auto;min-width:54px;padding:0 12px}
+#game-tools #btn-palace-focus{width:auto;min-width:54px;padding:0 12px}
+@media(max-height:500px) and (orientation:landscape){
+ .game-header .header-actions,html.palace-chapter:not(.desktop-mode) .header-actions{display:flex;flex-direction:row;gap:4px}
+ #game-tools #btn-journey-menu,#game-tools #btn-next-hint,#game-tools #btn-palace-focus{width:auto;min-width:44px;min-height:32px;height:32px;padding:0 8px;font-size:11px}
+}
+html.desktop-mode #title-screen #btn-open-coop{background:#20383bce!important;border:1px solid var(--ui-line);color:var(--ui-paper)}
+html.desktop-mode #title-screen #btn-open-coop:hover{background:#385451!important;border-color:var(--ui-gold)}
+@media(min-width:800px) and (min-height:501px){#title-screen.active,html.desktop-mode #title-screen.active{background-size:auto 100%;background-position:calc(100% + 7vw) center}}
+#level-modal .modal-content{display:flex;flex-direction:column;overflow:hidden}
+#level-modal .modal-header{flex:none}
+#level-grid{overflow-y:auto;min-height:0;align-content:start;padding:3px 4px 4px;scrollbar-width:thin;scrollbar-color:#867b60 #193438}
+#level-grid::-webkit-scrollbar{width:7px}#level-grid::-webkit-scrollbar-thumb{background:#867b60;border-radius:5px}#level-grid::-webkit-scrollbar-track{background:#193438}
+#gamepad-settings-status{min-height:30px}
+#level-grid{grid-auto-rows:max-content;flex:1 1 auto;overflow-y:auto}
+.level-card{min-height:max-content;grid-template-rows:max-content max-content;align-content:start}
+.level-card-image{height:auto;min-height:0;aspect-ratio:auto;object-fit:contain}
+#title-screen:not(.active),.modal-backdrop:not(.active),#ui-overlay.hidden-hud{visibility:hidden}
+#gamepad-notice{position:fixed;z-index:96;left:50%;bottom:18px;transform:translateX(-50%);max-width:90vw;background:#183639;color:var(--ui-paper);padding:10px 18px;border:1px solid var(--ui-line);border-radius:5px;font-size:12px;pointer-events:none;box-shadow:0 6px 24px #142a2e66}
+#gamepad-notice[hidden]{display:none}
+body:has(#journey-controls:not([hidden])) #next-hint-status{bottom:166px}
+@media(max-height:500px) and (orientation:landscape){body:has(#journey-controls:not([hidden])) #next-hint-status{bottom:125px;right:12px}}

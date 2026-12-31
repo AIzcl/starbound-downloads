@@ -2,7 +2,7 @@
 
 与旅伴一起，点亮归途的星灯。一个人探索，或邀请朋友一起解开 19 章空间谜题。
 
-[访问官网](https://starbound-together.stellarbolt33.chatgpt.site/) · [网页试玩](https://starbound-together.stellarbolt33.chatgpt.site/play/?journey) · [联机指南](https://starbound-together.stellarbolt33.chatgpt.site/#guide)
+[备用官网](https://aizcl.github.io/starbound-downloads/) · [访问官网](https://starbound-together.stellarbolt33.chatgpt.site/) · [网页试玩](https://starbound-together.stellarbolt33.chatgpt.site/play/?journey) · [联机指南](https://starbound-together.stellarbolt33.chatgpt.site/#guide)
 
 ## [下载 Windows x64 完整版 · v4.6.0 · 151 MB](https://github.com/AIzcl/starbound-downloads/releases/download/v4.6.0/StarboundTogether_v4.6.0_Windows_x64.zip)
 

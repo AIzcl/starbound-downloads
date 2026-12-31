@@ -1,0 +1,53 @@
+@font-face {
+  font-family: 'Noto Serif SC';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url(media/noto-serif-sc-chinese-simplified-600-normal-1.woff2) format(woff2);
+  unicode-range: U+3002, U+4E00, U+70B9, U+7684;
+}
+
+@font-face {
+  font-family: 'Noto Serif SC';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url(media/noto-serif-sc-chinese-simplified-600-normal-2.woff2) format(woff2);
+  unicode-range: U+4E0E;
+}
+
+@font-face {
+  font-family: 'Noto Serif SC';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url(media/noto-serif-sc-chinese-simplified-600-normal-3.woff2) format(woff2);
+  unicode-range: U+661F, U+8D77;
+}
+
+@font-face {
+  font-family: 'Noto Serif SC';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url(media/noto-serif-sc-chinese-simplified-600-normal-5.woff2) format(woff2);
+  unicode-range: U+65C5;
+}
+
+@font-face {
+  font-family: 'Noto Serif SC';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url(media/noto-serif-sc-chinese-simplified-600-normal-6.woff2) format(woff2);
+  unicode-range: U+4EAE, U+4F34, U+5F52;
+}
+
+@font-face {
+  font-family: 'Noto Serif SC';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url(media/noto-serif-sc-chinese-simplified-600-normal-7.woff2) format(woff2);
+  unicode-range: U+706F, U+9014;
+}

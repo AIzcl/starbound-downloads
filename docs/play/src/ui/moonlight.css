@@ -1,0 +1,99 @@
+/* Cover, gallery and play share warm brass highlights and cool blue ink. */
+:root{--ui-ink:#102338;--ui-panel:#193148;--ui-paper:#fff3da;--ui-muted:#b8c8da;--ui-line:#e5cb945c;--ui-gold:#ffda94;--ui-accent:#92eadf}
+#title-screen.active,html.desktop-mode #title-screen.active{
+ background:#09172a url('../../assets/starlit.webp') 64% 55%/cover no-repeat;
+ padding:4vh 8vw;overflow:hidden
+}
+#title-screen:before{background:linear-gradient(90deg,#040c1ad9,#0613298c 29%,transparent 60%),linear-gradient(0deg,#02091b70,transparent 23%)}
+#title-screen .title-card,html.desktop-mode #title-screen .title-card{width:min(470px,48vw);z-index:2}
+#title-screen .title-card h1{font-family:"STKaiti","KaiTi","FangSong","SimSun",serif;font-size:clamp(42px,6.3vw,100px);font-weight:500;letter-spacing:.12em;color:#fff3d4;text-shadow:0 0 28px #ffcf7440}
+#title-screen .title-en{font:500 clamp(10px,.92vw,14px) Georgia,serif;letter-spacing:.43em;color:#ffda94;margin-bottom:15px}
+#title-screen .title-emblem{display:none}
+#title-screen .title-tagline{font-family:var(--ui-serif);letter-spacing:.18em;color:#e4e6e6;margin:17px 0 clamp(25px,6vh,64px)}
+#title-screen .title-actions{max-width:min(330px,32vw);gap:10px}
+#title-screen .title-actions button,html.desktop-mode #title-screen #btn-open-coop{
+ font-size:15px;line-height:1.4;letter-spacing:.19em;min-height:48px;
+ border:1px solid #dbceaa70;border-radius:6px;
+ padding:11px 20px;background:#102844a8!important;
+ transition:transform .2s ease,background .2s ease,border-color .2s ease;
+ color:#fff2d8
+}
+#title-screen .title-actions button:after{content:"✧";font-size:18px}
+#title-screen .title-actions button.title-cta,#title-screen .title-actions #btn-continue-journey{
+ background:linear-gradient(107deg,#ffeac1,#f1bf76)!important;color:#14233a;border-color:#f9ddae;box-shadow:0 4px 24px #f9bd5519
+}
+#btn-continue-journey{order:-1}
+#title-screen .title-actions:has(#btn-continue-journey:not([style*="none"])) .title-cta{background:#102844a8!important;color:#fff2d8;border-color:var(--ui-line)}
+#title-screen .title-actions button:after{color:inherit}
+#title-screen .title-actions button:is(:hover,:focus-visible,[data-pad-focus]),html.desktop-mode #title-screen #btn-open-coop:is(:hover,:focus-visible,[data-pad-focus]){
+ transform:translateX(6px);border-color:#ffe0a9;background:#284666ed!important;color:#fff
+}
+#title-screen .title-actions .desktop-quit{background:none!important;border:none;color:#cbd3df;font-size:13px;min-height:30px;padding:6px 0}
+#title-screen .title-top-actions :is(.icon-btn,.desktop-text-button){border-radius:24px;background:#081730ac;border-color:#ffe6b357;color:var(--ui-paper)}
+#title-controller-status{color:#bbccde}
+#title-controller-status[data-connected=false]{opacity:.78}
+#title-screen .desktop-build{left:auto;right:3vw;bottom:3vh;color:#fff3dc!important;text-shadow:0 1px 6px #06172c}
+.lantern-dust{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lantern-dust:before,.lantern-dust:after{content:"";position:absolute;width:3px;height:3px;background:#ffe595;border-radius:50%;box-shadow:4vw 72vh 3px 1px #ffcc83,35vw 30vh 3px #ffedbd,31vw 84vh 4px #ffc67a,47vw 51vh 5px 2px #ffc870,54vw 68vh 1px #ffeda9,53vw 88vh 2px 1px #ffd291,73vw 92vh 5px 2px #ffe2a1,87vw 78vh 2px 1px #ffd090,96vw 61vh 2px #fff0a5,64vw 75vh 4px 1px #ffffad}
+#title-screen.active .lantern-dust:before{animation:drift 10s ease-in-out infinite alternate}
+#title-screen.active .lantern-dust:after{left:4%;top:14%;animation:drift 7s -4s ease-in-out infinite alternate-reverse}
+@keyframes drift{0%{opacity:.1;transform:translateY(4vh)}45%{opacity:.95}100%{opacity:.25;transform:translate(2vw,-13vh)}}
+#canvas-container:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 52% 48%,transparent 47%,#16204524),linear-gradient(155deg,#ffdf942a,transparent 36%);z-index:1}
+html[data-quality=low] #canvas-container:after,html[data-quality=low] .lantern-dust{display:none}
+#desktop-chapter{filter:drop-shadow(0 1px 3px #0a1c31a8)}
+#ui-overlay:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 410px 134px at 0 0,#10203394,transparent)}
+#desktop-settings .desktop-setting{padding:10px 0}
+#pad-result{color:var(--ui-gold);font-size:12px}
+#coop-modal .coop-modal-content{max-height:90dvh;overflow:auto}
+#coop-modal input,#coop-modal .coop-room-display,#desktop-settings .desktop-setting :is(select,button),#journey-menu button,.level-card{background:#1a354d;color:var(--ui-paper)}
+#coop-modal .coop-label{display:block;margin:10px 0 6px}
+#coop-modal .coop-status-line{flex-wrap:wrap}
+#coop-modal .coop-code-big{letter-spacing:.22em}
+#coop-modal #coop-code-input{text-transform:uppercase}
+#coop-modal #coop-latency{color:var(--ui-accent)}
+.prelude-film:before{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 12vw #0618317a;background:linear-gradient(0deg,#071425 0 3%,transparent 3% 97%,#071425 97%)}
+@media(max-height:650px){
+ #title-screen .title-tagline{margin:8px 0 16px}
+ #title-screen .title-card h1{font-size:clamp(34px,9.4vh,59px)}
+ #title-screen .title-actions{gap:6px}
+ #title-screen .title-actions button,html.desktop-mode #title-screen #btn-open-coop{min-height:36px;padding:6px 14px;font-size:13px}
+ #title-controller-status{margin-top:6px}
+}
+@media(max-width:720px) and (orientation:portrait){
+ #title-screen.active,html.desktop-mode #title-screen.active{align-items:flex-end;padding:6vh 8vw;background-size:auto 60%;background-position:78% top}
+ #title-screen:before{background:linear-gradient(0deg,#09172a 40%,transparent 62%)}
+ #title-screen .title-card,html.desktop-mode #title-screen .title-card{width:100%}
+ #title-screen .title-actions{max-width:none;gap:6px}
+ #title-screen .title-tagline{display:none}
+ #title-screen .title-en{margin-bottom:8px}
+ #title-screen .title-card h1{margin-bottom:18px;font-size:clamp(36px,12vw,60px)}
+ #title-screen .title-actions button{min-height:40px;padding:8px 14px}
+}
+@media(max-height:490px){
+ #title-screen .title-tagline,#title-controller-status{display:none}
+ #title-screen .title-card h1{margin-bottom:12px}
+ #title-screen .title-en{margin:0 0 4px}
+ #title-screen .title-actions{max-width:280px}
+}
+@media(max-height:370px){#title-screen.active,html.desktop-mode #title-screen.active{overflow:auto;align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){.lantern-dust{display:none}#title-screen .title-actions button{transition:none!important;transform:none!important}}
+
+#coop-modal button:disabled{opacity:.52;cursor:default;transform:none}
+#coop-modal:has(#coop-room-display:not([style*="none"])) .coop-create-join{display:none}
+#coop-modal .coop-room-display{margin-top:10px}
+#coop-modal:has(#coop-room-display:not([style*="none"])) #btn-coop-connect{display:none}
+#coop-modal #coop-server-input{min-width:0}
+#title-screen #btn-title-mute{border-radius:50%}
+
+#btn-restore-public{padding:5px 0;margin:4px 0;background:transparent;border:0;color:#9bebdf;font-size:12px}
+#btn-restore-public[hidden]{display:none}
+
+#coop-banner.awaiting::after{content:" · 同步中";color:var(--ui-gold);white-space:nowrap}
+#coop-banner.awaiting .coop-dot{background:var(--ui-gold)}
+
+.direct-choice{display:flex;gap:8px;align-items:center;font-size:12px;line-height:1.6;text-align:left;margin:10px 0;cursor:pointer}
+#direct-link{width:16px;height:16px;flex:none;accent-color:#327579}
+.coop-modal-content{max-height:92dvh;overflow:auto}
+
+.prelude-film:after{content:"";position:absolute;inset:3% 0;pointer-events:none;background:radial-gradient(ellipse at 50% 43%,#fffbe7,#f5d4a9 55%,#7194a0);opacity:var(--dissolve,0)}
+@media(prefers-reduced-motion:reduce){.prelude-film:after{display:none}}

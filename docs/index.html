@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08162a">
+<title>星灯旅伴 · 官方网站 | Windows 下载与网页试玩</title>
+<meta name="description" content="与旅伴一起，点亮归途的星灯。在 19 章空间谜题里旋转回廊、交换线索。下载《星灯旅伴》Windows 版，或直接在浏览器中开始旅程。">
+<meta property="og:title" content="星灯旅伴 · Starbound Together">
+<meta property="og:description" content="一个人探索，或邀请朋友一起解开 19 章空间谜题。">
+<meta property="og:image" content="https://aizcl.github.io/starbound-downloads/play/assets/starlit.webp">
+<link rel="icon" href="lantern.svg" type="image/svg+xml">
+<link rel="preload" href="play/assets/starlit.webp" as="image">
+<link rel="stylesheet" href="font.css"><link rel="stylesheet" href="style.css">
+<script src="qr.js" defer></script>
+<script src="main.js" defer></script>
+</head>
+<body>
+<header id="header">
+ <a href="#home" class="brand"><img src="lantern.svg" alt="">星灯旅伴</a>
+ <nav id="nav" aria-label="主导航"><a href="#home" class="on">首页</a><a href="#gallery">游戏画面</a><a href="#guide">联机指南</a><a href="#news">版本更新</a><a href="#help">常见问题</a></nav>
+ <div class="tools">
+  <button id="music" title="播放游戏主题曲" aria-label="播放游戏主题曲" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 17V5l11-2v12M9 9l11-2"/><ellipse cx="5.8" cy="17.6" rx="3.2" ry="2.6"/><ellipse cx="16.8" cy="15.6" rx="3.2" ry="2.6"/></svg></button>
+  <button class="share" data-share><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></svg><span>分享</span></button>
+  <button id="menu" aria-controls="nav" aria-expanded="false" aria-label="导航菜单"><svg viewBox="0 0 24 24"><path d="M3 7h18M3 17h18"/></svg></button>
+ </div>
+</header>
+<main>
+<section id="home" class="hero">
+ <div class="sky" aria-hidden="true"></div><div id="lights" aria-hidden="true"></div>
+ <div class="intro">
+  <div class="kicker"><i></i>Starbound Together<i></i></div>
+  <h1>星灯旅伴<svg aria-hidden="true" viewBox="0 0 60 60"><path d="M24 1Q26 22 44 24Q26 26 24 47Q22 26 4 24Q22 22 24 1M49 29Q50 38 58 39Q50 40 49 49Q48 40 40 39Q48 38 49 29"/></svg></h1>
+  <p>与旅伴一起，点亮归途的星灯。</p>
+  <div class="actions">
+   <a class="btn download" href="https://github.com/AIzcl/starbound-downloads/releases/download/v4.6.0/StarboundTogether_v4.6.0_Windows_x64.zip"><svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M1 4l9-1.3V11H1zm10.6-1.5L23 1v10H11.6zM1 12.6h9v8.5L1 20zm10.6 0H23V23l-11.4-1.7z"/></svg>下载 Windows 版</a>
+   <a class="btn try" href="play/?journey"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path fill="currentColor" stroke="none" d="m10 7 7 5-7 5z"/></svg>网页试玩</a>
+  </div>
+  <div class="meta">v4.6.0 <s></s> Windows x64 <s></s> 151 MB <a href="#help" id="install">安装说明</a></div>
+ </div>
+ <a href="#gallery" class="scroll"><span>探索旅程</span><i></i></a>
+ <a class="update" href="#news"><span>更新</span> v4.6.0　旅伴语音上线</a>
+</section>
+<section id="gallery" class="wrap">
+ <div class="section-title"><small>GALLERY</small><h2>旅途掠影</h2></div>
+ <div class="exhibit">
+  <button class="frame" id="zoom" aria-label="放大当前游戏画面"><img id="scene" src="media/light.jpg" alt="折角花园中，两位旅伴围绕星灯相遇" loading="lazy"><svg viewBox="0 0 24 24"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
+  <div class="notes">
+   <div aria-live="polite"><small id="chapter">第一章 · 实时过场</small><h3 id="name">折角花园</h3><p id="caption">一场风暴折叠了花园里的路。转动视角，让错开的石阶相接，带着星灯走到彼此身边。</p></div>
+   <div class="thumbs" aria-label="选择游戏画面"></div>
+   <div class="switches"><button id="prev" aria-label="上一幅">‹</button><span id="count">01 / 04</span><button id="next" aria-label="下一幅">›</button></div>
+  </div>
+ </div>
+</section>
+<section id="guide" class="band"><div class="wrap">
+ <div class="section-title"><small>PLAY TOGETHER</small><h2>邀请一位旅伴</h2></div>
+ <div class="steps">
+  <article><img src="lantern.svg" alt=""><h3>创建房间</h3><p>两人各自打开游戏，选择「在线双人」。保留默认公网地址，由一人点击「创建房间」。</p></article>
+  <article><svg viewBox="0 0 48 48"><rect x="4" y="11" width="40" height="27" rx="4"/><path d="m6 13 18 14 18-14M6 36l12-12m12 0 12 12"/></svg><h3>分享四位房间码</h3><p>把房间码私发给朋友。另一人输入房间码，或粘贴完整邀请，点击「加入」就能汇合。</p></article>
+  <article><svg viewBox="0 0 48 48"><rect x="17" y="4" width="14" height="27" rx="7"/><path d="M10 20v4a14 14 0 0 0 28 0v-4M24 38v6m-7 0h14"/></svg><h3>边走边聊</h3><p>双方点左下角「语音」并允许麦克风。可选自由麦或按住 V 说话，按 N 切换静音。</p></article>
+ </div>
+ <button class="btn try" data-share>分享官网给朋友</button>
+</div></section>
+<section id="news" class="wrap"><div class="section-title"><small>WHAT’S NEW</small><h2>版本更新</h2></div>
+ <div class="story"><div><small>v4.6.0 · 最新版本</small><h3>听见旅伴的声音</h3><p>两个人看见的线索各不相同。现在可以在游戏里直接说出你的发现，旅伴开口时，背景音乐会自动放轻。</p><p>语音默认关闭。双方同意加入后才会传声，可独立调整旅伴音量。语音与快速直连可能向对方显示 IP，请只和可信好友使用。</p><a class="textlink" href="https://github.com/AIzcl/starbound-downloads/releases/tag/v4.6.0" target="_blank" rel="noopener">查看发布页与校验值</a></div><img src="media/voice.jpg" alt="旅伴语音面板，包含自由麦、按住说话和音量调节" loading="lazy"></div>
+</section>
+<section id="help" class="wrap">
+ <div class="section-title"><small>FAQ</small><h2>常见问题</h2></div>
+ <details id="setup"><summary>Windows 版怎么安装和更新？</summary><p>下载 ZIP 后，右键选择「全部解压」，进入 win 文件夹双击 StarboundTogether.exe。请保留整个文件夹。已有 v4.5.0 可在游戏设置检查更新，提示就绪后重启。旧版本建议保留，另解压到新目录。</p><p>Windows 程序没有额外的代码签名。请核对来源和 SHA-256，遇到安全提示不要关闭系统防护。</p><code>1B4EF8544F1D93DDA606DF5BF8D4E5DE18ED53E250817948B62BF77B81562F5F</code><p><a class="textlink" href="https://github.com/AIzcl/starbound-downloads/releases/download/v4.6.0/StarboundTogether_v4.6.0_Windows_x64.zip">重新下载 Windows 版</a></p></details>
+ <details><summary>网页试玩可以和 Windows 玩家一起玩吗？</summary><p>可以。两个版本使用同一公网服务器，建议双方都使用 v4.6.0。浏览器需要支持 WebGL，存档保存在当前设备和浏览器，两个版本不会自动同步存档。</p></details>
+ <details><summary>一个人也能玩吗？</summary><p>可以。选择「单人旅程」即可单人探索 19 章。用鼠标点击地面或 WASD 移动，按空格交互，H 查看提示，也可以使用手柄。</p></details>
+ <details><summary>创建房间时一直在连接怎么办？</summary><p>免费服务器空闲后会休眠，首次连接可能需要约一分钟。保持房间面板打开，检查双方是否选了相同的默认地址。仍无法连接时，可先<a class="textlink" href="https://starbound-together.onrender.com/health" target="_blank" rel="noopener">检查中继状态</a>。</p></details>
+ <details><summary>听不到对方，或者语音无法连接怎么办？</summary><p>检查双方的麦克风权限、静音和旅伴音量。校园或企业网络有时会限制语音直连，可改用游戏内文字和表情，继续双人解谜。</p></details>
+</section>
+</main>
+<footer><a href="#home" class="brand"><img src="lantern.svg" alt="">星灯旅伴</a><span>STARBOUND TOGETHER</span><a href="#home">回到顶部</a></footer>
+<dialog id="sharebox"><button class="close" aria-label="关闭">×</button><h2>分享游戏</h2><p>扫码打开官网，下载或直接试玩。</p><div id="qrcode"></div><div class="urlbox"><input readonly aria-label="官网地址"><button id="copy">复制链接</button></div><p id="copied" role="status"></p></dialog>
+<dialog id="viewer"><button class="close" aria-label="关闭">×</button><img alt="游戏大图"></dialog>
+<audio id="song" src="play/src/sound/starlit.mp3" preload="none" loop></audio>
+<div role="status" id="notice"></div>
+</body></html>
+

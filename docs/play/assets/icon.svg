@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#fbe9cf"/><stop offset="1" stop-color="#f5cfa4"/>
+  </linearGradient></defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <g transform="translate(0 0) scale(1)">
+    <!-- soft ground shadow -->
+    <ellipse cx="512" cy="810" rx="230" ry="34" fill="#b96b45" opacity="0.16"/>
+    <!-- back pillars / steps -->
+    <rect x="292" y="720" width="440" height="66" rx="12" fill="#e2b38a"/>
+    <rect x="322" y="688" width="380" height="36" rx="8" fill="#f2d2ad"/>
+    <!-- main terracotta arch monolith -->
+    <path d="M342 704 L342 420 A170 170 0 0 1 682 420 L682 704 L596 704 L596 430 A84 84 0 0 0 428 430 L428 704 Z" fill="#cf6946"/>
+    <!-- sunlit face highlight -->
+    <path d="M342 704 L342 420 A170 170 0 0 1 512 250 L512 286 A134 134 0 0 0 378 420 L378 704 Z" fill="#e58560" opacity="0.85"/>
+    <!-- inner doorway warm light -->
+    <path d="M428 704 L428 430 A84 84 0 0 1 596 430 L596 704 Z" fill="#f9dca8"/>
+    <path d="M428 704 L428 430 A84 84 0 0 1 512 346 L512 704 Z" fill="#f3c783" opacity="0.6"/>
+    <!-- crown stone cap -->
+    <path d="M326 312 L512 218 L698 312 Z" fill="#b85436"/>
+    <!-- hanging star-lantern inside arch -->
+    <line x1="512" y1="336" x2="512" y2="392" stroke="#9a6b2e" stroke-width="7"/>
+    <polygon points="512,386 554,438 512,490 470,438" fill="#f5b83d"/>
+    <polygon points="512,386 554,438 512,438" fill="#ffe28a"/>
+    <circle cx="512" cy="438" r="66" fill="#ffdf7e" opacity="0.22"/>
+    <!-- two companion sparks (cyan & amber) -->
+    <polygon points="356,176 374,202 356,228 338,202" fill="#38c6d9"/>
+    <polygon points="672,158 690,184 672,210 654,184" fill="#ff9e3d"/>
+    <!-- small golden halo ring -->
+    <ellipse cx="512" cy="438" rx="112" ry="18" fill="none" stroke="#d99a3d" stroke-width="5" opacity="0.55"/>
+  </g>
+</svg>

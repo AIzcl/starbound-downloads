@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f7c489">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>星灯旅伴 · 双人同行</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231E1C1A'/%3E%3Cpath d='M16 52V30a16 16 0 0 1 32 0v22' fill='none' stroke='%23C7A25E' stroke-width='3'/%3E%3Cpolygon points='32,20 39,29 32,38 25,29' fill='%23C7A25E'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="desktop.css">
+  <link rel="stylesheet" href="src/ui/interface.css">
+  <link rel="stylesheet" href="src/ui/moonlight.css">
+  <link rel="stylesheet" href="src/ui/voice.css">
+  <!-- Load Three.js and TWEEN from local libs -->
+  <script src="libs/three.min.js"></script>
+  <script src="libs/tween.umd.js"></script>
+<link rel="manifest" href="./manifest.webmanifest"></head>
+<body oncontextmenu="return false;">
+  <!-- Dynamic Sky Gradient Background (dual-layer for smooth cross-fades) -->
+  <div id="bg-gradient"></div>
+  <div id="bg-gradient-fade"></div>
+
+  <!-- Three.js Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Main Title Screen (Live 3D monument backdrop) -->
+  <div id="title-screen" class="active" aria-label="主界面">
+    <div class="title-top-actions">
+      <button id="btn-title-theme" class="icon-btn" style="display:none;" title="外观：跟随系统" aria-label="切换深浅色模式">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <button id="btn-title-mute" class="icon-btn" title="声音开关 (M)" aria-label="声音开关">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M18.36 5.64a9 9 0 0 1 0 12.73"/></svg>
+      </button>
+    </div>
+    <div class="title-card">
+      <div class="title-emblem" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="52" height="52" fill="none" stroke="currentColor" stroke-width="1.25">
+          <path d="M14 54V30a18 18 0 0 1 36 0v24" />
+          <path d="M22 54V32a10 10 0 0 1 20 0v22" opacity="0.55"/>
+          <polygon points="32,18 39,27 32,36 25,27" />
+          <line x1="10" y1="54" x2="54" y2="54" opacity="0.65"/>
+        </svg>
+      </div>
+      <div class="title-en">STARBOUND TOGETHER</div>
+      <h1>星灯旅伴</h1>
+      <p class="title-tagline">与旅伴一起，点亮归途的星灯。</p>
+      <div class="title-actions">
+        <button id="btn-start-journey" class="primary-btn title-cta">单人旅程</button>
+        <button id="btn-open-coop" class="glass-btn coop-cta">在线双人</button>
+        <button id="btn-continue-journey" class="glass-btn" style="display: none;">继续游戏</button>
+        <div class="title-sub-actions">
+          <button id="btn-title-chapters" class="glass-btn">章节选择</button>
+          <button id="btn-title-summary" class="glass-btn" style="display: none;">通关记录</button>
+        </div>
+      </div>
+      <div id="title-controller-status" role="status"><span data-pad-device>手柄未连接</span></div>
+    </div>
+    <div class="lantern-dust" aria-hidden="true"></div>
+  </div>
+
+  <!-- Per-Chapter Editorial Intro Curtain -->
+  <div id="chapter-curtain" aria-live="polite">
+    <div class="curtain-inner">
+      <div id="curtain-num" class="curtain-num">CHAPTER I</div>
+      <div class="curtain-divider"><span></span><i></i><span></span></div>
+      <h2 id="curtain-title">第一章 · 折角花园</h2>
+      <div id="curtain-sub" class="curtain-sub">THE GARDEN</div>
+      <p id="curtain-desc"></p>
+      <div id="curtain-skip" class="curtain-skip">点击任意处继续</div>
+    </div>
+  </div>
+
+  <!-- Game UI Overlay -->
+  <div id="ui-overlay" class="hidden-hud">
+    <header class="game-header">
+      <button id="btn-tools" type="button" class="icon-btn" title="游戏选项" aria-label="游戏选项" aria-expanded="false" aria-controls="game-tools">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+      </button>
+      <div class="header-actions" id="game-tools">
+        <button id="btn-home" class="icon-btn" title="主界面" aria-label="返回主界面">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9.5 20v-6h5v6"/></svg>
+        </button>
+        <button id="btn-menu" class="icon-btn" title="章节 (Esc)" aria-label="章节列表">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+        </button>
+        <button id="btn-restart" class="icon-btn" title="重玩本章 (R)" aria-label="重玩本章">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/></svg>
+        </button>
+        <button id="btn-theme" class="icon-btn" style="display:none;" title="外观：跟随系统" aria-label="切换深浅色模式">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button id="btn-coop-in-game" class="icon-btn" title="双人联机房间" aria-label="双人联机" style="font-size:12px;font-weight:700;">双人</button>
+        <button id="btn-mute" class="icon-btn" title="声音开关 (M)" aria-label="声音开关">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M18.36 5.64a9 9 0 0 1 0 12.73"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <footer class="game-footer">
+      <div id="hint-dock" class="hint-dock">
+        <button id="btn-hint-toggle" class="hint-trigger" type="button" aria-expanded="false" aria-controls="hint-panel" title="操作提示">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.8.8c0 1.6-2.3 2-2.3 3.2"/><circle cx="12" cy="17" r="0.6" fill="currentColor"/></svg>
+          <span>操作提示</span>
+        </button>
+        <div id="hint-panel" class="hint-panel" role="region" aria-label="操作提示">
+          <span id="chapter-hint" class="chapter-hint" hidden></span>
+          <span class="hint-item"><b>点击地面/石板</b> 角色走过去</span>
+          <span class="hint-dot">·</span>
+          <span class="hint-item"><b>点击金色手柄</b> 机关转动一档</span>
+          <span class="hint-dot hint-orbit-only">·</span>
+          <span class="hint-item hint-orbit-only"><b>点击下方「左转/右转」</b> 旋转视角</span>
+          <span class="hint-dot">·</span>
+          <span class="hint-item"><b>双人时</b> 各控各的角色，一起走到星门通关</span>
+          <span class="hint-dot hint-kbd-only">·</span>
+          <span class="hint-item hint-kbd-only"><kbd>WASD</kbd> 移动 <kbd>F</kbd> 技能 <kbd>H</kbd> 下一步提示 <kbd>G</kbd> 选机关 <kbd>Z/X</kbd> 调节 <kbd>Q/E</kbd> 视角 <kbd>R</kbd> 重来 <kbd>M</kbd> 静音 <kbd>Esc</kbd> 选关</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Level Selection Modal -->
+  <div id="level-modal" class="modal-backdrop">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>章节</h3>
+        <button id="btn-close-modal" class="close-btn" aria-label="关闭">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="level-grid" class="level-grid">
+        <!-- 10 Level Cards generated via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Level Victory Modal (Chapters 1-9) -->
+  <div id="victory-modal" class="modal-backdrop">
+    <div class="modal-content victory-content">
+      <div class="sacred-geometry-icon" aria-hidden="true">
+        <svg viewBox="0 0 56 56" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.3">
+          <polygon points="28,6 48,28 28,50 8,28"/>
+          <polygon points="28,15 39,28 28,41 17,28" opacity="0.55"/>
+        </svg>
+      </div>
+      <div id="victory-chapter-name" class="victory-chapter-tag">第一章 · 折角花园</div>
+      <h3>本章完成</h3>
+      <p>前方的石门已然敞开。</p>
+      <div class="victory-stats">
+        <div class="vstat">
+          <span class="vstat-label">用时</span>
+          <strong id="victory-time">00:00.0</strong>
+        </div>
+        <div class="vstat">
+          <span class="vstat-label">步数</span>
+          <strong id="victory-steps">0</strong>
+        </div>
+        <div class="vstat">
+          <span class="vstat-label">机关</span>
+          <strong id="victory-ops">0</strong>
+        </div>
+      </div>
+      <div class="modal-btn-row">
+        <button id="btn-replay-level" class="glass-btn">重玩</button>
+        <button id="btn-next-level" class="primary-btn">下一章</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Grand Finale Summary Modal (After Chapter 10) -->
+  <div id="finale-modal" class="modal-backdrop">
+    <div class="modal-content finale-content">
+      <div class="sacred-geometry-icon finale-emblem" aria-hidden="true">
+        <svg viewBox="0 0 56 56" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.3">
+          <path d="M12 46V26a16 16 0 0 1 32 0v20"/>
+          <polygon points="28,16 34,25 28,34 22,25"/>
+        </svg>
+      </div>
+      <div class="finale-sub">JOURNEY COMPLETE</div>
+      <h3>旅程完成</h3>
+      <p class="finale-desc">所有篇章皆已走过。</p>
+
+      <div class="finale-kpis">
+        <div class="kpi-card">
+          <span>总用时</span>
+          <strong id="finale-total-time">00:00.0</strong>
+        </div>
+        <div class="kpi-card">
+          <span>最快章节</span>
+          <strong id="finale-fastest">--</strong>
+        </div>
+        <div class="kpi-card">
+          <span>总步数 / 机关</span>
+          <strong id="finale-ops">0 / 0</strong>
+        </div>
+      </div>
+
+      <div id="finale-breakdown" class="finale-list">
+        <!-- 10 per-chapter duration rows injected by JS -->
+      </div>
+
+      <div class="modal-btn-row finale-actions">
+        <button id="btn-finale-home" class="glass-btn">回主界面</button>
+        <button id="btn-finale-chapters" class="glass-btn">选关</button>
+        <button id="btn-finale-restart" class="primary-btn">重新开始</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Pure-tap viewpoint buttons (no joystick, no wheel) -->
+  <div id="orbit-dock" aria-label="视角控制">
+    <button id="btn-orbit-ccw" type="button" class="orbit-btn">⟲ 左转</button>
+    <button id="btn-orbit-cw" type="button" class="orbit-btn">右转 ⟳</button>
+  </div>
+
+  <!-- Co-op status banner -->
+  <div id="coop-banner"><span class="coop-dot"></span><span class="coop-banner-text"></span></div>
+  <div id="coop-toast" role="status" aria-live="polite"></div>
+
+  <!-- Co-op Lobby Modal -->
+  <div id="coop-modal" class="modal-backdrop">
+    <div class="modal-content coop-modal-content">
+      <div class="modal-header">
+        <h3>双人同行 · 在线合作</h3>
+        <button id="btn-close-coop" class="close-btn" aria-label="关闭">✕</button>
+      </div>
+      <p class="coop-help">与旅伴使用同一服务器，创建房间后复制邀请。进房后点左下角「语音」开麦。</p>
+      <label class="coop-label" for="coop-server-input">服务器 · 公网填域名，局域网填主机 IP</label>
+      <div class="coop-row">
+        <input id="coop-server-input" type="text" placeholder="例如 wss://game.example.com/ws 或 192.168.1.5" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" />
+        <button id="btn-coop-connect" class="glass-btn">连接</button>
+      </div>
+      <p id="coop-lan-note" class="coop-help" hidden></p>
+      <label class="direct-choice"><input type="checkbox" id="direct-link"/> 快速直连 · 双方勾选后尝试，可能向旅伴公开 IP，仅限可信好友</label>
+      <div class="coop-status-line">
+        <span id="coop-status-text">未连接服务器</span>
+        <span id="coop-peer-state"></span>
+      </div>
+      <p id="coop-latency" class="coop-help" hidden aria-live="polite"></p>
+      <div class="coop-create-join">
+        <button id="btn-coop-create" class="primary-btn">创建房间</button>
+        <div class="coop-join-box">
+          <input id="coop-code-input" type="text" maxlength="4" placeholder="房间码" aria-label="房间码或粘贴邀请" autocapitalize="characters" autocorrect="off" autocomplete="off" spellcheck="false" />
+          <button id="btn-coop-join" class="glass-btn">加入</button>
+        </div>
+      </div>
+      <div id="coop-room-display" class="coop-room-display" style="margin-bottom:12px;">
+        <div class="coop-code-big" id="coop-room-code">----</div>
+        <div class="coop-room-ops">
+          <button id="btn-coop-copy" class="glass-btn">复制邀请信息</button>
+          <button id="btn-coop-leave" class="glass-btn">离开房间</button>
+        </div>
+      </div>
+      <button id="btn-coop-sync-start" class="primary-btn" style="width:100%;display:none;margin-top:10px;">与伙伴一起从本章开始</button>
+    </div>
+  </div>
+
+  <!-- Main ES Module Script -->
+  <script type="module" src="src/main.js"></script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(console.warn));</script></body>
+</html>
