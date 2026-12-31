@@ -88,8 +88,9 @@ html[data-quality=low] #canvas-container:after,html[data-quality=low] .lantern-d
 #btn-restore-public{padding:5px 0;margin:4px 0;background:transparent;border:0;color:#9bebdf;font-size:12px}
 #btn-restore-public[hidden]{display:none}
 
-#coop-banner.awaiting::after{content:" · 同步中";color:var(--ui-gold);white-space:nowrap}
-#coop-banner.awaiting .coop-dot{background:var(--ui-gold)}
+#coop-banner.awaiting::after{content:" · 确认中";color:var(--ui-gold);white-space:nowrap}
+#coop-banner.queued::after{content:" · 等待安全时机";color:var(--ui-gold);white-space:nowrap}
+#coop-banner.awaiting .coop-dot,#coop-banner.queued .coop-dot{background:var(--ui-gold)}
 
 .direct-choice{display:flex;gap:8px;align-items:center;font-size:12px;line-height:1.6;text-align:left;margin:10px 0;cursor:pointer}
 #direct-link{width:16px;height:16px;flex:none;accent-color:#327579}

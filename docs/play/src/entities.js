@@ -26,7 +26,7 @@ const hemPal = makePalette(0xffe0a0, { plain: true, aoStrength: 0.04 });
 /* ------------------------------------------------------------------- Ida */
 
 const IDA_SCALE = 0.84;
-const FLAT_MS = 320;
+const FLAT_MS = 285;
 
 // The two outside samples describe the free foot at departure and arrival.
 // Carry it across straight tile boundaries, but bring both feet together at rest.
@@ -273,6 +273,18 @@ export class Ida {
       brow.scale.set(.019,.0038,.0035);brow.position.set(side*.053,.151,.150);brow.rotation.z=-side*.12;headGroup.add(brow);this.brows.push({mesh:brow,side});
       const blush=new THREE.Mesh(new THREE.SphereGeometry(1,10,6),new THREE.MeshBasicMaterial({color:0xeab29a}));
       blush.scale.set(.023,.010,.004);blush.position.set(side*.075,.081,.143);headGroup.add(blush);
+    }
+    // Small chased brass setting and a turquoise cabochon on the hood.
+    const pin=new THREE.Group();hatRig.add(pin);pin.position.set(-.155,.092,.109);
+    pin.rotation.set(-.28,-.63,.13);
+    const brass=new THREE.MeshStandardMaterial({color:0xfac57a,roughness:.32,metalness:.35});
+    pin.add(new THREE.Mesh(new THREE.TorusGeometry(.029,.0045,6,24),brass));
+    const jewel=new THREE.Mesh(new THREE.OctahedronGeometry(.022),new THREE.MeshStandardMaterial({color:0x72dfd0,emissive:0x16554f}));
+    jewel.scale.y=1.28;pin.add(jewel);
+    const drops=this.tassel=new THREE.Group();pin.add(drops);
+    for(let i=0;i<3;i++){
+      const bead=new THREE.Mesh(new THREE.SphereGeometry(i===2?.008:.005,8,6),brass);
+      bead.position.y=-.038-i*.014;drops.add(bead);
     }
     const nose=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),new THREE.MeshBasicMaterial({color:0xe9b28b}));nose.scale.set(.012,.010,.010);nose.position.set(0,.093,.159);headGroup.add(nose);
     const mouth=this.mouth=new THREE.Mesh(new THREE.SphereGeometry(1,10,6),new THREE.MeshBasicMaterial({color:0xaa7068}));
@@ -576,6 +588,7 @@ export class Ida {
     }
     // Blink independently of locomotion; scale the eye group including
     // highlight so closing the eyelid never leaves a floating white dot.
+    this.tassel.rotation.z*=Math.exp(-dt*9);this.hatRig.rotation.x+=(-.06-this.hatRig.rotation.x)*(1-Math.exp(-dt*8));
     this._blinkClock-=Math.min(dt,.1);
     if(this._blinkClock<-.17)this._blinkClock=2.2+Math.random()*2.3;
     const open=this._blinkClock>0?1:Math.max(.10,1-Math.sin(Math.PI*(-this._blinkClock)/.17));
@@ -711,7 +724,7 @@ export class Ida {
    *  • Mid-walk redirection if the player taps a new destination while walking
    *  • Dynamic link validation before each step
    */
-  walkPath(steps, onEnter, onDone, graph = null, getViewSigns = null, onBlocked = null) {
+  walkPath(steps, onEnter, onDone, graph = null, getViewSigns = null, onBlocked = null, timing = undefined) {
     if (!steps || steps.length < 2) {
       if (onDone) onDone();
       return false;
@@ -728,6 +741,12 @@ export class Ida {
     let i = 0;
     let lead = -1;
     let continuing = false, rounding = false;
+    // Only the very first tween may join a slightly advanced remote
+    // timeline. Later steps use normal chaining and every node callback.
+    let initialTime=Number.isFinite(timing?.startTime)
+      ? Math.max(TWEEN.now()-140,Math.min(TWEEN.now(),timing.startTime)) : undefined;
+    const takeStartTime=()=>{const t=initialTime;initialTime=undefined;return t;};
+
 
     const finish = (completedAll) => {
       this.isMoving = false;
@@ -856,7 +875,7 @@ export class Ida {
               .start();
             this._activeTweens = [tOut];
           })
-          .start();
+          .start(takeStartTime());
         this._activeTweens = [tIn];
         return;
       }
@@ -903,7 +922,7 @@ export class Ida {
             advance(move);
           });
         if (previous) previous.chain(move);
-        else move.start();
+        else move.start(takeStartTime());
         this._activeTweens = [move];
         return;
       }
@@ -977,7 +996,7 @@ export class Ida {
             advance(moveTw);
           });
         if (previous) previous.chain(moveTw);
-        else moveTw.start();
+        else moveTw.start(takeStartTime());
         this._activeTweens = [moveTw];
         return;
       }
@@ -1026,7 +1045,7 @@ export class Ida {
             advance(moveTw);
           });
         if (previous) previous.chain(moveTw);
-        else moveTw.start();
+        else moveTw.start(takeStartTime());
         this._activeTweens = [moveTw];
         return;
       }
@@ -1122,7 +1141,9 @@ export class Ida {
       const projected = Math.sqrt(Math.max(0, 1.5 * (distance ** 2 + visDy ** 2) - .5 * depth ** 2));
       // Keep adjacent risers at the same cadence from either camera side.
       const walkMs = Math.max(onStairs ? Math.hypot(distance,visDy)*375 : 1, projected*FLAT_MS);
-      const turnMs = Math.abs(angle) > (onStairs ? 1.65 : 2.48) ? 52 + Math.abs(angle)*68 : 0;
+      // Keep the full planted turn animation on stairs. On flat ground a
+      // direction reversal should react faster rather than wait ~265ms.
+      const turnMs = onStairs && Math.abs(angle)>1.65 ? 32+Math.abs(angle)*34 : 0;
       const duration = turnMs + walkMs;
       const initialLook = this.headGroup.rotation.y;
       const lookAhead = nextDx || nextDz
@@ -1147,7 +1168,7 @@ export class Ida {
           const u = (elapsed - turnMs) / walkMs;
           // Ease only the start and stop of a run. Preserve unit velocity
           // through interior seams and carry the same contact phase across.
-          const ease = t => t * (1 - .58*(1-4*t)**2);
+          const ease = t => t * (1 - .32*(1-4*t)**2);
           const p = !continuing && u < .25 ? ease(u)
             : !strideThrough && u > .75 ? 1-ease(1-u) : u;
           // Derive the leg phase from the hips passing each pair of contacts.
@@ -1170,22 +1191,24 @@ export class Ida {
           // One S-curve straddles the junction. Two independently eased
           // rotations both have zero angular velocity at the middle.
           const entry=incomingCurve ? 2*smooth(.5+.5*Math.min(1,u/.32))-1
-            : smooth(Math.min(1,elapsed / Math.min(155,walkMs/2)));
+            : smooth(Math.min(1,elapsed / Math.min(120,walkMs/2)));
           const bendPhase=THREE.MathUtils.clamp((u-.68)/.32,0,1);
           this.group.rotation.y=yaw+angle*(turnMs ? 1 : entry)+bend*smooth(.5*bendPhase);
           this.headGroup.rotation.y = (turnMs ? 0 : initialLook * (1 - smooth(Math.min(1, phase))))
             + lookAhead * smooth(Math.max(0, phase - beats + 1));
           this.group.position.lerpVectors(startPos, endPos, p);
           this.group.position.y = startPos.y + ground;
-          this.body.position.set(side * swing * 0.018, swing * (onStairs ? 0.052 : 0.019), 0);
+          this.body.position.set(side * swing * 0.014, swing*swing * (onStairs ? 0.039 : 0.016), 0);
           this.body.rotation.set(0.045 * swing, side * 0.09 * swing, -side * swing * 0.045);
-          this.headGroup.rotation.z = side * swing * 0.025;
+          this.headGroup.rotation.z = side * swing * 0.021;
+          this.hatRig.rotation.x=-.06+.025*Math.sin(phase*Math.PI*2)*swing;
           this.headGroup.rotation.x = -this.body.rotation.x*.68 + (onStairs?-.055*Math.sign(visDy)*swing:0);
           const lag = swing * (1 - 0.42 * Math.cos(Math.PI * f));
           if (onStairs) {
             const flatDistance = fromStair ? (1 - p) * distance : p * distance;
             this._stairWeight = fromStair && toStair ? 1 : THREE.MathUtils.smoothstep(flatDistance, 0, 0.37);
           }
+          this.tassel.rotation.z=.32*side*lag;
           this.drape(side * lag, swing * (onStairs ? 1.45 : 1), lag);
           this.cape.rotation.set(0.18 * lag + .035*Math.sin(2*Math.PI*f)*swing, -side * 0.16 * lag, side * 0.05 * swing);
           this.gown.rotation.set(-0.055 * swing, -side * 0.08 * lag, side * 0.04 * swing);
@@ -1246,7 +1269,7 @@ export class Ida {
 
       // Tween chaining preserves the remainder of a frame at tile boundaries.
       if (previous) previous.chain(moveTw);
-      else moveTw.start();
+      else moveTw.start(takeStartTime());
       this._activeTweens = [moveTw];
     };
 

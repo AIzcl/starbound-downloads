@@ -78,10 +78,10 @@ export class LevelFlow {
     }, delayMs);
   }
 
-  orientIdaToStart(nodeId) {
-    if (!this.ida || !this.builder || !nodeId) return;
+  orientIdaToStart(nodeId, actor = this.ida) {
+    if (!actor || !this.builder || !nodeId) return;
     const node = this.builder.graph.nodes.get(nodeId);
-    if (!node) { this.ida.group.rotation.set(0, Math.PI / 4, 0); return; }
+    if (!node) { actor.group.rotation.set(0, Math.PI / 4, 0); return; }
     for (const nbId of node.neighbors) {
       if (this.builder.graph.isPortal(nodeId, nbId)) continue;
       const nb = this.builder.graph.nodes.get(nbId);
@@ -89,11 +89,11 @@ export class LevelFlow {
       const dx = nb.position.x - node.position.x;
       const dz = nb.position.z - node.position.z;
       if (Math.hypot(dx, dz) > 0.01) {
-        this.ida.group.rotation.set(0, Math.atan2(dx, dz), 0);
+        actor.group.rotation.set(0, Math.atan2(dx, dz), 0);
         return;
       }
     }
-    this.ida.group.rotation.set(0, Math.PI / 4, 0);
+    actor.group.rotation.set(0, Math.PI / 4, 0);
   }
 
   isRotatable() {
@@ -341,7 +341,7 @@ export class LevelFlow {
 
   tapTile(nodeId) {
     if (!nodeId || !this.builder) return;
-    if (this.victoryFired || this.callbacks.isInputLocked() || this.cameraRig.isOrbiting) return;
+    if (this.victoryFired || this.callbacks.isInputLocked() || this.cameraRig.isOrbiting || this.coop?.shouldHoldWalk?.()) return;
 
     const graph = this.builder.graph;
     if (!graph.has(nodeId)) {
@@ -433,22 +433,7 @@ export class LevelFlow {
     this.runStats.recordCompletion(levelId, elapsedMs);
     const isFinale = this.allCleared;
     const summary = this.runStats.getSummary();
-    const rig = this.cameraRig;
-    if (this.levelRuntime.victoryFrame) {
-      rig.frameVictory(this.levelRuntime.victoryFrame);
-    } else if (this.builder.goalArtifact) {
-      // Follow the rising crown only when its top would cross the safe edge.
-      const top = this.ida.group.position.clone();
-      top.y += 3.35;
-      const excess = top.project(rig.camera).y - .91;
-      if (excess > 0) {
-        const height = FRUSTUM / rig.camera.zoom;
-        const up = new THREE.Vector3().setFromMatrixColumn(rig.camera.matrixWorld, 1);
-        const target = rig.cameraTarget.clone().addScaledVector(up, excess * height / 2);
-        rig.flyCameraTo(target, height, 810);
-      }
-    }
-    this.spawnPulse(this.builder.graph.pos(this.levelRuntime.goalNodeId), 0xffed99);
+
     const completionGen=this._levelGen;let emitted=false;
     const finish = () => {
       if(emitted||completionGen!==this._levelGen)return;
@@ -466,9 +451,8 @@ export class LevelFlow {
       });
       this.callbacks.setInputLocked(false);
     };
-    if((levelId===19||levelId===18||levelId===17||levelId===16||(levelId===13||levelId===15)&&this.coop?.active)&&this.callbacks.playChapterEnding?.(finish,levelId))return;
-    this.ida.celebrate(this.builder.goalArtifact);
-    this.victoryTimer=setTimeout(finish,1450);
+    if(this.callbacks.playChapterEnding?.(finish,levelId))return;
+    this.victoryTimer=setTimeout(finish,300);
   }
 
   nextLevel() {

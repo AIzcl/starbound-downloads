@@ -11,6 +11,7 @@ import { installSocial,cleanChat,EMOTES } from './social.js';
 import { installResonance } from './resonance.js';
 import {PUBLIC_RELAY,endpoint, invitation, diagnostics} from './endpoint.js';
 import { RoomClock } from './roomClock.js';
+import { InteractionLatency, movementAge, catchupForWalk } from './responsiveness.js';
 
 const PAL_STAR = {
   mantle: makePalette(0x247f91, { top: 0x6fd2df, lit: 0x2fa3b5, shade: 0x1d7787, core: 0x134654, plain: true, refined: true }),
@@ -74,7 +75,7 @@ export class CoopSession {
     this._poseTimer = 0;
     this._toastTimer = null;
     this.resumeToken='';this._resumeUntil=0;this._resumeTimer=0;this._resumeAttempts=0;this._waitingForPeer=false;this._pauseBefore=null;this._levelEpoch=0;
-    this.clock=new RoomClock();this._clockRequests=new Set();this.timed=false;this.sanctumTimed=false;this.ordered=false;this._commandQueue=[];this._commandTimer=0;this._lastCmdSeq=0;
+    this.clock=new RoomClock();this.latency=new InteractionLatency();this._nextDiagnosticsAt=0;this._clockRequests=new Set();this.timed=false;this.sanctumTimed=false;this.ordered=false;this._commandQueue=[];this._commandTimer=0;this._lastCmdSeq=0;
     this.social=installSocial(this);
 
     // Remote partner avatar (the other traveller). Hidden until in a room with peer.
@@ -142,7 +143,8 @@ export class CoopSession {
     const origWalkPath = g.ida.walkPath.bind(g.ida);
     g.ida.walkPath = (steps, onEnter, onDone, graph, getViewSigns, onBlocked) => {
       if (!this.applying && this.active && steps?.length) {
-        this.send({ t: 'walk', from: g.ida.currentTileId, steps: steps.map(s => s.id) });
+        this.send({ t: 'walk', from: g.ida.currentTileId, steps: steps.map(s => s.id),
+          ...(this.clock.ready ? {startAt:this.clock.serverNow()} : {}) });
         this._myWalkingTo = steps[steps.length - 1].id;
         this.myAtGoal = false;
         this.send({ t: 'atGoal', at: false });
@@ -229,6 +231,9 @@ export class CoopSession {
       this.partner.currentTileId = startId;
       this.partner.nextTileId = null;
       this.partner.setPosition(p.x, p.y, p.z);
+      // Match the same canonical spawn heading on both screens. Otherwise
+      // the first remote step may include an extra quarter/half-turn.
+      this.game.levelFlow.orientIdaToStart(startId,this.partner);
       this.partner.group.visible = true;
     }
     applySkin(this.partner, 1 - this.effectiveRole);
@@ -262,7 +267,13 @@ export class CoopSession {
       // If partner is far from path start (e.g. after an act switch), snap to start node first.
       const startPos = graph.pos(ids[0]);
       const cur = this.partner.group.position;
-      if (!this.partner.currentTileId || (startPos && cur.distanceTo(startPos) > 1.4)) {
+      const matchingIdleOrigin = !this.partner.isMoving &&
+        this.partner.currentTileId === ids[0] && (!msg.from || msg.from===ids[0]);
+      const age=movementAge(this.clock,msg.startAt);
+      if(age!==null)this.latency.add('walk',age);
+      const catchup=catchupForWalk(this.clock,msg.startAt,matchingIdleOrigin);
+      if (!this.partner.isMoving && (!this.partner.currentTileId ||
+          (startPos && cur.distanceTo(startPos) > 1.4))) {
         this.partner.stopImmediate?.();
         if (startPos) {
           this.partner.currentTileId = ids[0];
@@ -294,7 +305,8 @@ export class CoopSession {
         },
         graph,
         () => this.game.levelRuntime?.riftViewSigns?.(1-this.myRole)||this.game.levelRuntime?.mirrorViewSigns?.(1-this.myRole)||this.game.cameraRig.getViewSigns(),
-        null
+        null,
+        catchup>0 ? {startTime:TWEEN.now()-catchup} : undefined
       );
     } finally {
       this.applying = false;
@@ -368,60 +380,94 @@ export class CoopSession {
     }
   }
 
+  // An ordered command may be waiting for existing locomotion to finish.
+  // Do not allow a held stick or a rapid tap to start yet another path in
+  // the one-frame gap. Existing walks always finish normally.
+  shouldHoldWalk(){
+    return this.active&&this.ordered&&!this.applying&&!!(this.pendingInput||this._commandQueue.length);
+  }
+  _refreshCommandFeedback(){
+    const banner=document.getElementById('coop-banner');
+    banner?.classList.toggle('awaiting',!!this.pendingInput);
+    banner?.classList.toggle('queued',!this.pendingInput&&this._commandQueue.length>0);
+  }
   _clearPendingInput(){
     clearTimeout(this.pendingTimer);clearTimeout(this.expireInput);
     this.pendingInput=null;
-    document.getElementById('coop-banner')?.classList.remove('awaiting');
+    this._refreshCommandFeedback();
   }
   _clearCommands(){
-    this._clearPendingInput();
     clearTimeout(this._commandTimer);this._commandTimer=0;this._commandQueue.length=0;
+    this._clearPendingInput();
   }
   _setOrdered(flag,seq=0){
     this._clearCommands();this.ordered=!!flag;this._lastCmdSeq=Number.isSafeInteger(seq)?seq:0;
+    this.latency.reset();this._nextDiagnosticsAt=0;
   }
   sendCommand(data){
     if(!this.active||!this.ordered||this.ws?.readyState!==WebSocket.OPEN)return false;
     const g=this.game;
-    // A delayed echo must not turn repeated clicks into multiple moves.
-    if(this.pendingInput)return false;
-    this.pendingInput=true;
-    this.pendingTimer=setTimeout(()=>document.getElementById('coop-banner')?.classList.add('awaiting'),180);
-    this.expireInput=setTimeout(()=>this._clearPendingInput(),4000);
-    this.ws.send(JSON.stringify({t:'command',data:{...data,chapter:g.currentLevel?.id,act:g.activeAct||0}}));return true;
+    // Immediate *visual* acknowledgment only. Do not predict graph state,
+    // bypass relay ordering, or send repeated steps while a command waits.
+    if(this.pendingInput||this._commandQueue.length)return false;
+    this.pendingInput={sentAt:performance.now()};
+
+    this._refreshCommandFeedback();
+    this.expireInput=setTimeout(()=>{
+      this._clearPendingInput();
+      this.toast('未收到机关确认，请检查连接后重试');
+    },4000);
+    try{this.ws.send(JSON.stringify({t:'command',data:{...data,chapter:g.currentLevel?.id,act:g.activeAct||0}}));}
+    catch{this._clearPendingInput();return false;}
+    return true;
   }
   _enqueueCommand(msg){
     if(!this.ordered||!this.active||!Number.isSafeInteger(msg.seq)||msg.seq<=this._lastCmdSeq)return;
-    if(msg.from===this.myRole)this._clearPendingInput();
+    const receivedAt=performance.now();
+    if(msg.from===this.myRole){
+      if(this.pendingInput)this.latency.add('ack',receivedAt-this.pendingInput.sentAt);
+      this._clearPendingInput();
+    }
     this._lastCmdSeq=msg.seq;
     if(this._commandQueue.length>=32){this.toast('操作队列已满，请稍候');return;}
-    this._commandQueue.push({data:msg.data,until:Date.now()+8000,epoch:this._levelEpoch});
+    this._commandQueue.push({data:msg.data,until:Date.now()+8000,epoch:this._levelEpoch,receivedAt});
+    this._refreshCommandFeedback();
     this._pumpCommands();
   }
+  _scheduleCommandPump(delay=50){
+    if(this._commandTimer)return;
+    this._commandTimer=setTimeout(()=>{this._commandTimer=0;this._pumpCommands();},delay);
+  }
   _pumpCommands(){
-    if(this._commandTimer||!this.active||!this.ordered)return;
+    if(!this.active||!this.ordered||this._pauseBefore!==null)return;
     const g=this.game;
     while(this._commandQueue.length){
       const c=this._commandQueue[0],d=c.data;
-      const discard=()=>this._commandQueue.shift();
+      const discard=()=>{this._commandQueue.shift();this._refreshCommandFeedback();};
       if(!d||c.epoch!==this._levelEpoch||g.currentLevel?.id!==d.chapter||(g.activeAct||0)!==d.act){discard();continue;}
       if(Date.now()>c.until){discard();this.toast('机关等待超时，请重新操作');continue;}
       const mech=d.t==='mech'?g.builder?.mechanisms?.find(m=>m.id===d.id):null;
       if(d.t==='mech'&&!mech){discard();continue;}
       const timed=this.timed&&this.clock.ready&&d.id==='cavern_ferry'&&[0,1].includes(d.target)&&Number.isFinite(d.startAt)&&d.duration===1150&&Math.abs(d.startAt-this.clock.serverNow())<8000;
       if(timed&&d.startAt>this.clock.serverNow()){
-        this._commandTimer=setTimeout(()=>{this._commandTimer=0;this._pumpCommands()},Math.max(10,Math.min(90,d.startAt-this.clock.serverNow())));return;
+        this._scheduleCommandPump(Math.max(10,Math.min(50,d.startAt-this.clock.serverNow())));return;
       }
+      // Shared geometry and rider safety remain authoritative. The frame
+      // loop rechecks immediately after TWEEN has settled, before input can
+      // start another walk. Timer is only a bounded background fallback.
       const busy=g.cameraRig.isOrbiting||g.inputLocked||g.ida.isMoving||this.remoteMoving()||
         (g.builder?.mechanisms||[]).some(m=>m.isBusy||m.moving||m.inTransit||m.dragging);
-      if(busy){this._commandTimer=setTimeout(()=>{this._commandTimer=0;this._pumpCommands()},90);return;}
-      discard();this.applying=true;
+      if(busy){this._scheduleCommandPump(20);return;}
+      discard();
+      if(Number.isFinite(c.receivedAt))this.latency.add('queue',performance.now()-c.receivedAt);
+      this.applying=true;
       try{
         if(d.t==='orbit')g.orbitScene(d.steps,true);
         else if(timed){mech.goTo(d.target,d.duration,null,false,TWEEN.Easing.Cubic.InOut,this.clock.tweenTime(d.startAt,TWEEN.now()));g.input?.syncMechanismHandles?.(true);}
         else if(d.t==='mech')g.clickMechanism(mech,d.dir,{broadcast:false,silent:true});
       }finally{this.applying=false;}
     }
+    if(this._commandTimer){clearTimeout(this._commandTimer);this._commandTimer=0;}
   }
 
   sampleClock(){
@@ -548,7 +594,7 @@ export class CoopSession {
       opened=true;lastReply=Date.now();
       try { localStorage.setItem('sbt_coop_server',target); } catch {}
       this.clock.reset();this._clockRequests.clear();this.sampleClock();
-      if(resume){socket.send(JSON.stringify({t:'resume',code:this.code,token:this.resumeToken,fastJoin:true,ordered:true,resonance:true,archive:true,cavern:true,sanctum:true,meridian:true,echo:true,mirror2:true,grove:true,palace2:true,palace3:true,rift:true,timed:true,sanctumTimed:true}));return;}
+      if(resume){socket.send(JSON.stringify({t:'resume',code:this.code,token:this.resumeToken,fastCue:true,fastJoin:true,ordered:true,resonance:true,archive:true,cavern:true,sanctum:true,meridian:true,echo:true,mirror2:true,grove:true,palace2:true,palace3:true,rift:true,timed:true,sanctumTimed:true}));return;}
       this.status = 'connected';
       this._updateUI();
       if(afterOpen)afterOpen();else this.toast('已连接服务器，可创建或加入房间');
@@ -573,14 +619,14 @@ export class CoopSession {
 
   createRoom() {
     if (this.ws?.readyState !== 1) { this.toast('请先连接服务器'); return; }
-    this.ws.send(JSON.stringify({ t: 'create', fastJoin:true,ordered:true, resonance:true, archive:true,cavern:true,sanctum:true,meridian:true,echo:true,mirror2:true,grove:true,palace2:true,palace3:true,rift:true,timed:true,sanctumTimed:true }));
+    this.ws.send(JSON.stringify({ t: 'create', fastCue:true,fastJoin:true,ordered:true, resonance:true, archive:true,cavern:true,sanctum:true,meridian:true,echo:true,mirror2:true,grove:true,palace2:true,palace3:true,rift:true,timed:true,sanctumTimed:true }));
   }
 
   joinRoom(code) {
     if (this.ws?.readyState !== 1) { this.toast('请先连接服务器'); return; }
     const c = String(code || '').trim().toUpperCase();
     if (!/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}$/.test(c)) { this.toast('请输入 4 位房间码'); return; }
-    this.ws.send(JSON.stringify({ t: 'join', code: c, fastJoin:true,ordered:true, resonance:true, archive:true,cavern:true,sanctum:true,meridian:true,echo:true,mirror2:true,grove:true,palace2:true,palace3:true,rift:true,timed:true,sanctumTimed:true }));
+    this.ws.send(JSON.stringify({ t: 'join', code: c, fastCue:true,fastJoin:true,ordered:true, resonance:true, archive:true,cavern:true,sanctum:true,meridian:true,echo:true,mirror2:true,grove:true,palace2:true,palace3:true,rift:true,timed:true,sanctumTimed:true }));
   }
 
   leaveRoom() {
@@ -828,6 +874,14 @@ export class CoopSession {
   // Ensure beacon spin and pose timer are driven from GameApp._onFrame.
   updateCoopFrame(dt) {
     if(this._pauseBefore!==null){this.game.inputLocked=true;return;}
+    if(this.active){
+      this.latency.add('frame',dt*1000);
+      if(this._commandQueue.length)this._pumpCommands();
+      const now=performance.now();
+      if(now>=this._nextDiagnosticsAt){
+        this._nextDiagnosticsAt=now+1000;this._renderDiagnostics();
+      }
+    }
     this.tick(dt);
     this.game.ida.observeCompanion?.(this.active&&this.peerPresent?this.partner:null);
     this.partner?.observeCompanion?.(this.active&&this.peerPresent?this.game.ida:null);
@@ -918,8 +972,17 @@ export class CoopSession {
     const last=this.clock.samples.at(-1);
     const show=this.status==='connected'&&this.ws?.readyState===1&&last;
     el.hidden=!show;
-    const route=this.direct?.ready?'移动直连 '+this.direct.ms+' ms':this.active?'移动走中继':'';
-    if(show)el.textContent=(route?route+' · ':'')+diagnostics(this.clock.samples)+(this.relayVersion?' · 中继 v'+this.relayVersion:'');
+    const route=this.direct?.ready?'仅移动直连 '+this.direct.ms+' ms':this.active?'移动走中继':'';
+    if(show){
+      const {ackMs,queueMs,walkMs,frameP95Ms}=this.latency.snapshot();
+      const parts=[route,'中继 '+diagnostics(this.clock.samples),
+        ackMs!==null?'操作确认 '+ackMs+' ms':'',
+        queueMs!==null?'机关等待 '+queueMs+' ms':'',
+        walkMs!==null?'移动单程估计 '+walkMs+' ms':'',
+        frameP95Ms!==null?'帧间隔 P95 '+frameP95Ms+' ms':'',
+        this.relayVersion?'中继 v'+this.relayVersion:''].filter(Boolean);
+      const text=parts.join(' · ');if(el.textContent!==text)el.textContent=text;
+    }
   }
 
   _updateUI() {

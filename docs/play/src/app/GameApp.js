@@ -1,3 +1,5 @@
+import {PaperFilm} from '../systems/LanternFilm.js';
+import {CHAPTER_STORIES} from '../systems/ChapterPrelude.js';
 import {updateLanterns} from '../core/materials.js';
 // Composition root: constructs core systems, manages lifecycle, and exposes the public Game API.
 
@@ -131,12 +133,12 @@ export class GameApp {
         cancelChapterEnding: () => {this.reunion?.cancel();this.prelude?.cancel();},
         playChapterEnding: (finish,chapter) => {
           if(!this._viewport?.document||!this.container)return false;
-          this.reunion??=new ChapterReunion({renderer:this.renderer,doc:this._viewport.document,win:this._viewport,sound});
-          return this.reunion.start(finish,chapter);
+          this.reunion?.cancel();this.reunion=new PaperFilm(this,true);
+          return this.reunion.start(CHAPTER_STORIES[chapter-1],finish);
         },
         playIdentitySwap: () => {
           if(!this._viewport?.document||!this.container||this.reunion?.active)return false;
-          this.reunion??=new ChapterReunion({renderer:this.renderer,doc:this._viewport.document,win:this._viewport,sound});
+          this.reunion=new ChapterReunion({renderer:this.renderer,doc:this._viewport.document,win:this._viewport,sound});
           const lock=this.inputLocked;this.inputLocked=true;
           if(this.reunion.start(()=>{if(this.currentLevel?.id===16)this.inputLocked=lock;},160))return true;
           this.inputLocked=lock;return false;

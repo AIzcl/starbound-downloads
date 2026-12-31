@@ -1,5 +1,5 @@
-// Original recorded loops and foley. Keep the Web Audio instruments for
-// responsive cold starts, unavailable media and pitch-linked puzzle cues.
+// Original recorded scores and foley. Scores use one exclusive audio-clock
+// transition; the Web Audio instruments remain for pitch-linked puzzle cues.
 const SCORES = [['starlit',0], ...Array.from({length:19},(_,i)=>['chapter-'+String(i+1).padStart(2,'0'),0])];
 
 // Timing for the ten speaking pipes in Wind Court.
@@ -16,52 +16,10 @@ const MODES = {
   celestial:  [0, 2, 4, 7, 11, 12, 14, 16, 19, 23, 24]
 };
 
-const MODE_PROGRESSIONS = {
-  lydian: [
-    { bass: 0,  degrees: [2, 4, 6, 8] },   // Imaj9
-    { bass: 2,  degrees: [4, 6, 7, 9] },   // II6/9
-    { bass: 9,  degrees: [0, 4, 6, 8] },   // vi9
-    { bass: 5,  degrees: [0, 2, 5, 7] }    // IVmaj7
-  ],
-  major: [
-    { bass: 0,  degrees: [2, 4, 6, 8] },   // Imaj9
-    { bass: 9,  degrees: [1, 4, 5, 8] },   // vi11
-    { bass: 5,  degrees: [2, 4, 7, 9] },   // IVmaj9
-    { bass: 7,  degrees: [1, 4, 6, 8] }    // V6/9
-  ],
-  dorian: [
-    { bass: 0,  degrees: [2, 4, 6, 8] },   // i9
-    { bass: 5,  degrees: [2, 5, 7, 9] },   // IV9
-    { bass: 7,  degrees: [1, 4, 6, 8] },   // v7
-    { bass: 10, degrees: [2, 4, 7, 9] }    // bVII6/9
-  ],
-  mystic: [
-    { bass: 0,  degrees: [2, 4, 6, 8] },   // i9
-    { bass: 8,  degrees: [0, 3, 5, 7] },   // bVImaj7
-    { bass: 7,  degrees: [1, 4, 6, 9] },   // v11
-    { bass: 3,  degrees: [0, 2, 5, 8] }    // bIIImaj9
-  ],
-  suspended: [
-    { bass: 0,  degrees: [1, 3, 5, 8] },   // Isus4/9
-    { bass: 7,  degrees: [1, 4, 6, 9] },   // Vsus4
-    { bass: 5,  degrees: [2, 4, 7, 9] },   // IVmaj9
-    { bass: 2,  degrees: [1, 3, 5, 7] }    // ii7sus4
-  ],
-  celestial: [
-    { bass: 0,  degrees: [2, 4, 6, 8] },   // Imaj9
-    { bass: 4,  degrees: [1, 3, 6, 9] },   // iii7
-    { bass: 5,  degrees: [2, 4, 7, 9] },   // IVmaj9
-    { bass: 7,  degrees: [2, 5, 6, 8] }    // Vmaj7add13
-  ]
-};
-
-const MELODIC_CONTOURS = [
-  [0, 1, 2, 4],
-  [4, 2, 1, 0],
-  [0, 2, 1, 3, 2],
-  [3, 4, 2, 1],
-  [1, 2, 5, 4]
-];
+// No score crossfade: two unrelated harmonies must never overlap. A short
+// fade to silence also avoids clicks even when navigating during a fade-in.
+const SCORE_FADE_OUT = .22;
+const CINEMATIC_EFFECTS = .30;
 
 function semiToHz(rootHz, semitones) {
   return rootHz * Math.pow(2, semitones / 12);
@@ -111,13 +69,11 @@ class SoundEngine {
     this.pendingAmbient = { freq: 146.83, mode: 'lydian' };
 
     this.ambientStarted = false;
-    this.ambientBus = null;
-    this.ambientNodes = new Set();
-    this.ambientTimers = new Set();
-    this._ambientGen = 0;
-    this.chordTimer = null;
-    this.chimeTimer = null;
-    this.chordIndex = 0;
+    this.scoreVoice = null;
+    this.scoreSource = null;
+    this.retiringScores = new Set();
+    this.scoreSafeAt = 0;
+    this.cinematic = false;
     this.environmentMode=null;this.environmentVoice=null;
 
     // Melodic footstep contour (arch up and down the pentatonic degrees)
@@ -142,8 +98,14 @@ class SoundEngine {
           // rather than accumulating 14 stereo buffers on mobile.
           const tracks=[...this.samples.keys()].filter(k=>/^chapter-\d+$/.test(k));
           while(tracks.length>3){const index=tracks.findIndex(k=>k!==SCORES[this.chapter][0]&&k!==name&&k!==SCORES[this.scoreChapter]?.[0]);if(index<0)break;const [old]=tracks.splice(index,1);this.samples.delete(old);this.loading.delete(old);}
-          if (name === SCORES[this.chapter][0] && this.ambientStarted && !this.scoreSource) {
-            this._launchAmbient(this.rootHz, this.modeName);
+          if (name === SCORES[this.chapter][0] && this.pendingAmbient && !this.scoreSource && this._canSchedule()) {
+            this._launchAmbient();
+          }
+          // The next likely score can decode while the player reads the title.
+          // Do not hold the CG or lock input on media; a late download stays
+          // silent and can only start if its chapter is still selected.
+          if (name === 'starlit' && this.chapter === 0 && !this.loading.has('chapter-01')) {
+            void this.prepareSamples(ctx, 1);
           }
         };
         this.loading.set(name, load().catch(() => this.loading.delete(name)));
@@ -183,9 +145,9 @@ class SoundEngine {
   _syncAmbient() {
     this._syncEnvironment();
     if (!this._canSchedule()) {
-      if (this.ambientStarted) this.stopAmbient();
+      if (this.ambientStarted || this.retiringScores.size) this.stopAmbient();
     } else if (!this.ambientStarted && this.pendingAmbient) {
-      this._launchAmbient(this.pendingAmbient.freq, this.pendingAmbient.mode);
+      this._launchAmbient();
     }
   }
 
@@ -238,6 +200,18 @@ class SoundEngine {
     if(bus)bus.gain.setTargetAtTime(value,bus.context.currentTime,.04);
   }
 
+  // During an input-locked storyboard, leave the chapter score and voice
+  // chat untouched. Attenuate environmental ambience and incidental foley
+  // (including their wet signal), without overwriting the saved user levels.
+  setCinematic(active) {
+    this.cinematic = Boolean(active);
+    const gain = this.sceneEffectsGain?.gain;
+    if (gain) {
+      const now = this.sceneEffectsGain.context.currentTime;
+      gain.setTargetAtTime(this.cinematic ? CINEMATIC_EFFECTS : 1, now, .065);
+    }
+  }
+
   // No second soundtrack on joining a room.
   playDuet(){
     if(this.muted||!this._canSchedule())return;
@@ -266,7 +240,10 @@ class SoundEngine {
     this.outputGain.gain.value=this.muted?0:.88;
     this.masterGain.gain.value=this.levels.effects;
     this.musicGain.gain.value=this.levels.music;
-    this.masterGain.connect(this.outputGain);
+    this.sceneEffectsGain=ctx.createGain();
+    this.sceneEffectsGain.gain.value=this.cinematic?CINEMATIC_EFFECTS:1;
+    this.masterGain.connect(this.sceneEffectsGain);
+    this.sceneEffectsGain.connect(this.outputGain);
     this.voiceMix=ctx.createGain();this.musicGain.connect(this.voiceMix);this.voiceMix.connect(this.outputGain);
     this.outputGain.connect(this.compressor);
 
@@ -831,9 +808,8 @@ class SoundEngine {
   }
 
   /**
-   * Configure and start the chapter's generative ambient music.
-   * If AudioContext is not yet created (before first user gesture), queues it
-   * so music begins immediately upon the first click/tap/keypress.
+   * Select the recorded score. Until the file has decoded, stay quiet rather
+   * than playing a second temporary score. Puzzle pitch stays chapter-specific.
    */
   startAmbient(baseFreq = 146.83, mode = 'lydian', chapter = this.chapter) {
     this.chapter = chapter;
@@ -846,7 +822,7 @@ class SoundEngine {
     this.stepCursor = 0;
 
     this._syncEnvironment();
-    if (this._canSchedule()) this._launchAmbient(baseFreq, this.modeName);
+    if (this._canSchedule()) this._launchAmbient();
     else this._syncAmbient();
   }
 
@@ -921,288 +897,95 @@ class SoundEngine {
     return this.airBuffer;
   }
 
-  _launchAmbient(baseFreq, modeName) {
-    // A change of sky within one chapter must not restart the music.
+  _launchAmbient() {
+    // A change of sky or a repeated request in one chapter must not restart
+    // the score (including when its start is scheduled after a previous fade).
     if (this.scoreSource && this.scoreChapter === this.chapter && this._canSchedule()) return;
     this.stopAmbient();
     if (!this._canSchedule()) return;
 
-    this.ambientStarted = true;
-    const gen = ++this._ambientGen;
     const ctx = this.ctx;
-    const now = ctx.currentTime;
-    const progList = MODE_PROGRESSIONS[modeName] || MODE_PROGRESSIONS.lydian;
-    this.chordIndex = 0;
-
-    const bus = ctx.createGain();
-    bus.gain.setValueAtTime(0.0001, now);
-    bus.gain.linearRampToValueAtTime(1.0, now + 1.8);
-    bus.connect(this.scoreMix);
-    this.ambientBus = bus;
-
     const [scoreName, offset] = SCORES[this.chapter];
     const buffer = this.samples.get(scoreName);
-    if (buffer) {
-      const src = ctx.createBufferSource();
-      src.buffer = buffer;
-      src.loop = true;
-      src.connect(bus);
-      bus.gain.cancelScheduledValues(now);
-      bus.gain.setValueAtTime(0, now);
-      bus.gain.linearRampToValueAtTime(.68, now + (this.chapter>0?3:.95));
-      src.start(now, offset);
-      this.scoreSource = src;
-      this.scoreChapter = this.chapter;
-      this.ambientNodes.add(src);
-      return;
-    }
+    this.ambientStarted = true;
+    // A delayed or unavailable file must never start title synth voices or
+    // leak a wet tail into the next chapter. Effects remain independently usable.
+    if (!buffer) return;
 
-    // Keep the chapter quiet until the recorded score decodes.
-    if(this.chapter>0)return;
-    // Subtle hall air texture (filtered noise floor for acoustic stillness)
-    if (ctx.createBuffer) {
-      const airSrc = ctx.createBufferSource();
-      airSrc.buffer = this._airBed(ctx);
-      airSrc.loop = true;
-      const airFilter = ctx.createBiquadFilter();
-      airFilter.type = 'bandpass';
-      airFilter.frequency.setValueAtTime(260, now);
-      airFilter.Q.setValueAtTime(0.9, now);
-      const airLfo = ctx.createOscillator();
-      const airLfoG = ctx.createGain();
-      airLfo.frequency.setValueAtTime(0.055, now);
-      airLfoG.gain.setValueAtTime(70, now);
-      airLfo.connect(airLfoG);
-      airLfoG.connect(airFilter.frequency);
-      airLfo.start(now);
-      const airGain = ctx.createGain();
-      airGain.gain.setValueAtTime(0.0055, now);
-      airSrc.connect(airFilter);
-      airFilter.connect(airGain);
-      airGain.connect(bus);
-      airSrc.start(now, Math.random() * this.airBuffer.duration);
-      this.ambientNodes.add(airSrc).add(airLfo);
-    }
-
-    // 1. Gliding warm sub-cello bass voice tracking chord roots smoothly
-    const initBassHz = semiToHz(baseFreq * 0.5, progList[0].bass);
-    const subOsc = ctx.createOscillator();
-    subOsc.type = 'sine';
-    subOsc.frequency.setValueAtTime(initBassHz, now);
-    const celloOsc = ctx.createOscillator();
-    celloOsc.type = 'triangle';
-    celloOsc.frequency.setValueAtTime(initBassHz * 2, now);
-    const celloFilter = ctx.createBiquadFilter();
-    celloFilter.type = 'lowpass';
-    celloFilter.frequency.setValueAtTime(230, now);
-    const subGain = ctx.createGain();
-    subGain.gain.setValueAtTime(0.044, now);
-    const celloGain = ctx.createGain();
-    celloGain.gain.setValueAtTime(0.018, now);
-
-    subOsc.connect(subGain);
-    subGain.connect(bus);
-    celloOsc.connect(celloFilter);
-    celloFilter.connect(celloGain);
-    celloGain.connect(bus);
-    subOsc.start(now);
-    celloOsc.start(now);
-    this.ambientNodes.add(subOsc).add(celloOsc);
-
-    // Retire one-shot voices too. A disconnected bus alone leaves up to
-    // eleven seconds of inaudible oscillators running for each old chapter.
-    const voices = this.ambientNodes;
-    const track = node => {
-      voices.add(node);
-      node.onended = () => voices.delete(node);
-    };
-
-    let activeChord = progList[0];
-
-    // 2. Evolving detuned warm choir/string pad swells
-    const scheduleNextChord = () => {
-      if (this._ambientGen !== gen || !this.ctx || this.ambientBus !== bus) return;
-      if (!this.muted) {
-        const cNow = this.ctx.currentTime;
-        const chord = progList[this.chordIndex % progList.length];
-        activeChord = chord;
-        this.chordIndex++;
-
-        const bassHz = semiToHz(baseFreq * 0.5, chord.bass);
-        subOsc.frequency.setTargetAtTime(bassHz, cNow, 0.65);
-        celloOsc.frequency.setTargetAtTime(bassHz * 2, cNow, 0.65);
-
-        const padFilter = this.ctx.createBiquadFilter();
-        padFilter.type = 'lowpass';
-        padFilter.frequency.setValueAtTime(320, cNow);
-        padFilter.frequency.linearRampToValueAtTime(760, cNow + 3.6);
-        padFilter.frequency.linearRampToValueAtTime(340, cNow + 10.5);
-
-        const wetSend = this.ctx.createGain();
-        wetSend.gain.setValueAtTime(0.32, cNow);
-        padFilter.connect(bus);
-        padFilter.connect(wetSend);
-        wetSend.connect(this.reverbInput);
-
-        chord.degrees.forEach((deg, idx) => {
-          const baseNoteHz = this.noteHz(deg, 0);
-          const attack = 2.8 + idx * 0.25;
-          const hold = 3.2;
-          const release = 4.0;
-          const peak = idx === 0 ? 0.019 : 0.014;
-
-          [-4.2, 4.2].forEach((cents, pairIdx) => {
-            const osc = this.ctx.createOscillator();
-            const g = this.ctx.createGain();
-            osc.type = (idx + pairIdx) % 2 === 0 ? 'sine' : 'triangle';
-            osc.frequency.setValueAtTime(baseNoteHz, cNow);
-            if (osc.detune) osc.detune.setValueAtTime(cents, cNow);
-
-            g.gain.setValueAtTime(0.0001, cNow);
-            g.gain.linearRampToValueAtTime(peak, cNow + attack);
-            g.gain.setValueAtTime(peak, cNow + attack + hold);
-            g.gain.exponentialRampToValueAtTime(0.00006, cNow + attack + hold + release);
-
-            if (this.ctx.createStereoPanner) {
-              const pan = this.ctx.createStereoPanner();
-              pan.pan.setValueAtTime((idx - 1.5) * 0.24 + (pairIdx === 0 ? -0.14 : 0.14), cNow);
-              osc.connect(g);
-              g.connect(pan);
-              pan.connect(padFilter);
-            } else {
-              osc.connect(g);
-              g.connect(padFilter);
-            }
-            track(osc);
-            osc.start(cNow);
-            osc.stop(cNow + attack + hold + release + 0.12);
-          });
-        });
-      }
-      const nextMs = 7800 + Math.round(Math.random() * 1600);
-      this._scheduleAmbient(scheduleNextChord, nextMs);
-    };
-
-    // 3. Lyrical felt-piano / plucked-harp phrases tuned to the active chord
-    const schedulePhrase = () => {
-      if (this._ambientGen !== gen || !this.ctx || this.ambientBus !== bus) return;
-      if (!this.muted && activeChord) {
-        const cNow = this.ctx.currentTime;
-        const contour = MELODIC_CONTOURS[Math.floor(Math.random() * MELODIC_CONTOURS.length)];
-        const pool = [...activeChord.degrees, activeChord.degrees[0] + 7];
-        const baseStep = 0.56 + Math.random() * 0.22;
-
-        contour.forEach((shapeIdx, stepIdx) => {
-          const deg = pool[shapeIdx % pool.length];
-          const freq = this.noteHz(deg, 1);
-          const t0 = cNow + stepIdx * baseStep + (Math.random() * 0.04);
-          const vel = stepIdx === 0 ? 0.030 : (0.022 + Math.random() * 0.008);
-
-          const body = this.ctx.createOscillator();
-          const overtone = this.ctx.createOscillator();
-          const lpf = this.ctx.createBiquadFilter();
-          const g = this.ctx.createGain();
-          const send = this.ctx.createGain();
-
-          body.type = 'sine';
-          body.frequency.setValueAtTime(freq, t0);
-          overtone.type = 'triangle';
-          overtone.frequency.setValueAtTime(freq * 2, t0);
-
-          lpf.type = 'lowpass';
-          lpf.frequency.setValueAtTime(1450, t0);
-          lpf.frequency.exponentialRampToValueAtTime(520, t0 + 1.8);
-
-          const oGain = this.ctx.createGain();
-          oGain.gain.setValueAtTime(0.22, t0);
-
-          g.gain.setValueAtTime(0.0001, t0);
-          g.gain.linearRampToValueAtTime(vel, t0 + 0.024);
-          g.gain.exponentialRampToValueAtTime(0.00006, t0 + 3.1);
-
-          send.gain.setValueAtTime(0.65, t0);
-
-          body.connect(g);
-          overtone.connect(oGain);
-          oGain.connect(lpf);
-          lpf.connect(g);
-
-          if (this.ctx.createStereoPanner) {
-            const pan = this.ctx.createStereoPanner();
-            pan.pan.setValueAtTime((stepIdx - contour.length / 2) * 0.18, t0);
-            g.connect(pan);
-            pan.connect(bus);
-            pan.connect(send);
-          } else {
-            g.connect(bus);
-            g.connect(send);
-          }
-          send.connect(this.reverbInput);
-
-          track(body);
-          track(overtone);
-          body.start(t0);
-          overtone.start(t0);
-          body.stop(t0 + 3.25);
-          overtone.stop(t0 + 3.25);
-        });
-      }
-      const nextPhraseMs = 5400 + Math.round(Math.random() * 3000);
-      this._scheduleAmbient(schedulePhrase, nextPhraseMs);
-    };
-
-    scheduleNextChord();
-    this._scheduleAmbient(schedulePhrase, 1800);
+    const now = ctx.currentTime;
+    const startAt = Math.max(now, this.scoreSafeAt);
+    const fadeInEnd = startAt + (this.chapter > 0 ? 3 : .95);
+    const src = ctx.createBufferSource(), bus = ctx.createGain();
+    src.buffer = buffer;
+    src.loop = true;
+    bus.gain.setValueAtTime(0, now);
+    bus.gain.setValueAtTime(0, startAt);
+    bus.gain.linearRampToValueAtTime(.68, fadeInEnd);
+    src.connect(bus);
+    bus.connect(this.scoreMix);
+    const voice = { src, bus, startAt, fadeInEnd, chapter: this.chapter };
+    this.scoreVoice = voice;
+    this.scoreSource = src;
+    this.scoreChapter = this.chapter;
+    src.addEventListener('ended', () => this._disposeScore(voice), { once: true });
+    src.start(startAt, offset);
   }
 
-  _scheduleAmbient(callback, delay) {
-    const timer = setTimeout(() => {
-      this.ambientTimers.delete(timer);
-      callback();
-    }, delay);
-    this.ambientTimers.add(timer);
+  _disposeScore(voice) {
+    this.retiringScores.delete(voice);
+    try { voice.src.disconnect(); } catch {}
+    try { voice.bus.disconnect(); } catch {}
+    if (this.scoreVoice === voice) {
+      this.scoreVoice = null;
+      this.scoreSource = null;
+      this.ambientStarted = false;
+    }
   }
 
   stopAmbient() {
+    const voice = this.scoreVoice;
+    this.scoreVoice = null;
     this.scoreSource = null;
+    this.scoreChapter = null;
     this.ambientStarted = false;
-    this._ambientGen++;
-    if (this.chordTimer) {
-      clearInterval(this.chordTimer);
-      this.chordTimer = null;
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    if (!this._canSchedule()) {
+      // The audio clock is frozen. Dispose every scheduled/retiring source
+      // immediately; otherwise a suspended tab may keep an old loop alive.
+      for (const old of [...this.retiringScores, ...(voice ? [voice] : [])]) {
+        try { old.src.stop(now); } catch {}
+        this._disposeScore(old);
+      }
+      this.scoreSafeAt = now;
+      return;
     }
-    if (this.chimeTimer) {
-      clearInterval(this.chimeTimer);
-      this.chimeTimer = null;
+    if (!voice) return;
+    const {src,bus,startAt,fadeInEnd} = voice;
+    if (startAt >= now) {
+      // Rapid chapter change: this source never made a sound. Cancel it
+      // without prolonging the outstanding fade of the earlier source.
+      try { src.stop(now); } catch {}
+      this._disposeScore(voice);
+      return;
     }
-    this.ambientTimers.forEach(t => clearTimeout(t));
-    this.ambientTimers.clear();
-    const oldBus = this.ambientBus;
-    const oldNodes = this.ambientNodes;
-    this.ambientBus = null;
-    this.ambientNodes = new Set();
-
-    if (oldBus && this.ctx) {
-      const now = this.ctx.currentTime;
-      try {
-        oldBus.gain.cancelScheduledValues(now);
-        oldBus.gain.setTargetAtTime(0.0001, now, 0.18);
-      } catch (e) {}
-      const retire = () => {
-        oldNodes.forEach(node => {
-          try { node.stop(); } catch (e) {}
-          node.disconnect?.();
-        });
-        oldNodes.clear();
-        try { oldBus.disconnect(); } catch (e) {}
-      };
-      if (this._canSchedule()) setTimeout(retire, 650);
-      else retire();
-    } else {
-      oldNodes.forEach(node => {
-        try { node.stop(); } catch (e) {}
-      });
+    const endAt = now + SCORE_FADE_OUT;
+    // Hold the real fade-in envelope at its current value. The analytic
+    // fallback is exact for this single linear envelope (older WebKit).
+    const gain = bus.gain;
+    if (typeof gain.cancelAndHoldAtTime === 'function') gain.cancelAndHoldAtTime(now);
+    else {
+      const value = .68 * Math.min(1, Math.max(0, (now-startAt)/(fadeInEnd-startAt)));
+      gain.cancelScheduledValues(now);
+      gain.setValueAtTime(value, now);
     }
+    gain.linearRampToValueAtTime(0, endAt);
+    this.retiringScores.add(voice);
+    this.scoreSafeAt = Math.max(this.scoreSafeAt, endAt);
+    // Web Audio time, not a throttled wall-clock timer, is authoritative.
+    // The next source starts no earlier than endAt. Cleanup is on ended.
+    src.stop(endAt);
   }
 }
 

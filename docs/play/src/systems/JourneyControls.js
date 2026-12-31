@@ -146,7 +146,7 @@ export class JourneyControls{
   move(dir,now){
     const g=this.game;let key=dir.map(v=>Math.round(v*2)).join(',');
     if(key!==this.directionKey){this.directionKey=key;this.heading=null;this.nextStepAt=0;}
-    if(!Math.hypot(...dir)||now<this.nextStepAt||g.ida.isMoving||g.cameraRig.isOrbiting)return;
+    if(!Math.hypot(...dir)||now<this.nextStepAt||g.ida.isMoving||g.cameraRig.isOrbiting||g.coop?.shouldHoldWalk?.())return;
     const m=g.builder?.graph?.nodes.get(g.ida.currentTileId)?.owner;
     if(m?.inTransit||m?.dragging||m?.isBusy||m?.moving)return;
     const next=directionalNeighbor(g.builder?.graph,g.ida.currentTileId,p=>g.worldToScreen(p),dir,this.heading);

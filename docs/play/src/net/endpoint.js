@@ -23,7 +23,7 @@ export function diagnostics(samples){
   const times=samples.map(s=>s.rtt).sort((a,b)=>a-b);
   if(!times.length)return '';
   const median=times[Math.floor(times.length/2)],spread=times.at(-1)-times[0];
-  const level=median>230?'延迟较高':spread>90?'网络波动':median<100?'流畅':'正常';
+  const level=median>230?'延迟较高':spread>90?'网络波动':median<100?'链路低延迟':'链路正常';
   return level+' · 中继往返 '+Math.round(median)+' ms'+(times.length>1?' · 波动范围 '+Math.round(spread)+' ms':'');
 }
 

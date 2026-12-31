@@ -9,6 +9,7 @@ import { NextHint } from './systems/NextHint.js';
 import { PalaceFocus } from './systems/PalaceFocus.js';
 import { installDesktopUI } from './ui/DesktopUI.js';
 
+import { installJournal } from './ui/Journal.js';
 let game = null;
 
 function bootstrap() {
@@ -34,7 +35,7 @@ function bootstrap() {
   game.controls=installJourneyControls(game);
   game.nextHint=new NextHint(game);
   game.palaceFocus=new PalaceFocus(game);
-  installDesktopUI(game, levels, desktop);
+  installDesktopUI(game, levels, desktop);installJournal(game);
   if(window.starboundDesktop)window.setTimeout(()=>sound.init(),350);
   if (preview) document.getElementById('btn-title-chapters')?.click();
 }
@@ -44,3 +45,4 @@ if (document.readyState === 'loading') {
 } else {
   bootstrap();
 }
+

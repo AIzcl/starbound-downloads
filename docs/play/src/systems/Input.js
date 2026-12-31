@@ -143,12 +143,22 @@ export class InputController {
     this.onPointerCancel({ pointerId: this.gesture.pointerId });
   }
 
+  pressFeedback(x=this.win.innerWidth/2,y=this.win.innerHeight/2){
+    const doc=this.win.document;
+    if(!doc?.body)return;
+    const marker=doc.createElement('i');
+    marker.style.cssText='position:fixed;z-index:45;pointer-events:none;width:23px;height:23px;box-sizing:border-box;border:2px solid #ffeda6;border-radius:50%;box-shadow:0 0 10px #ffd77a, inset 0 0 6px #fff4ce;left:'+(x-11)+'px;top:'+(y-11)+'px';
+    doc.body.append(marker);
+    marker.animate?.([{transform:'scale(.65)'},{transform:'scale(1.5)',opacity:0}],{duration:245,fill:'forwards'});
+    setTimeout(()=>marker.remove(),260);
+  }
   onPointerDown(e) {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     const ctx = this.getContext();
     if (ctx.inputLocked) return;
     if (this.gesture && this.gesture.pointerId !== e.pointerId) return;
 
+    this.pressFeedback(e.clientX,e.clientY);
     this._clearHover();
     this.sound?.init();
     this.picker.updatePointer(e.clientX, e.clientY);
