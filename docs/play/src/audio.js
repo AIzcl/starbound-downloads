@@ -2,7 +2,7 @@
 // responsive cold starts, unavailable media and pitch-linked puzzle cues.
 const SCORES = [['starlit',0], ...Array.from({length:19},(_,i)=>['chapter-'+String(i+1).padStart(2,'0'),0])];
 
-// Shared by the victory harp and the ten speaking pipes in the last court.
+// Timing for the ten speaking pipes in Wind Court.
 export const WIN_NOTES = Object.freeze([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
 export const WIN_BEAT_MS = 110;
 
@@ -130,7 +130,7 @@ class SoundEngine {
   async prepareSamples(ctx, chapter = this.chapter) {
     if (!ctx?.decodeAudioData) return;
     const score = SCORES[chapter][0];
-    await Promise.all(['steps','gear','bell','arrival','duet','passage-'+Math.max(1,Math.min(10,chapter)),score].map(name => {
+    await Promise.all(['steps','gear','bell','arrival','passage-'+Math.max(1,Math.min(10,chapter)),score].map(name => {
       if (!this.loading.has(name)) {
         const load = async () => {
           const url = globalThis.mvAudio?.[name] ?? new URL('./sound/' + name + '.mp3', import.meta.url);
@@ -155,6 +155,7 @@ class SoundEngine {
   _sample(name, volume, rate = 1, offset = 0, length = Infinity) {
     const buffer = this.samples.get(name);
     if (!buffer) return false;
+    if(this.chapter>0)volume*=.48;
     const ctx = this.ctx, now = ctx.currentTime;
     const src = ctx.createBufferSource(), gain = ctx.createGain();
     src.buffer = buffer;
@@ -237,25 +238,14 @@ class SoundEngine {
     if(bus)bus.gain.setTargetAtTime(value,bus.context.currentTime,.04);
   }
 
+  // No second soundtrack on joining a room.
   playDuet(){
-    if(this.muted||!this._canSchedule()||this.duetSource)return;
-    const ctx=this.ctx,buffer=this.samples.get('duet'),now=ctx.currentTime;
-    if(!buffer||!this.scoreMix)return this.playArrival();
-    const src=this.duetSource=ctx.createBufferSource(),mix=ctx.createGain();
-    src.buffer=buffer;src.connect(mix);mix.connect(this.musicGain);
-    const dur=buffer.duration;
-    mix.gain.setValueAtTime(.65,now);
-    mix.gain.setValueAtTime(.65,now+dur-3);
-    mix.gain.linearRampToValueAtTime(0,now+dur);
-    const bg=this.scoreMix.gain;bg.cancelScheduledValues(now);
-    bg.setValueAtTime(bg.value,now);bg.linearRampToValueAtTime(.10,now+.85);
-    bg.setValueAtTime(.10,now+dur-3);bg.linearRampToValueAtTime(1,now+dur);
-    src.onended=()=>{mix.disconnect();this.duetSource=null;};
-    src.start();
+    if(this.muted||!this._canSchedule())return;
+    this._sample('bell',.16,.92,0,.95);
   }
 
   playArrival(){
-    if(!this.muted&&this._canSchedule())this._sample('arrival',.48);
+    if(!this.muted&&this._canSchedule())this._sample('arrival',.25,1,0,1.1);
   }
 
   setupAudioGraph(ctx = this.ctx) {
@@ -603,7 +593,7 @@ class SoundEngine {
 
   playSwitch() {
     // The garden changes scene by raising the two terraces in place.
-    if (this.chapter === 1) return this.playActTransition();
+    if (this.chapter === 1) return this._passageCue(1,.55,.18);
     if (this.muted) return;
     this.init();
     if (!this._canSchedule()) return;
@@ -666,7 +656,7 @@ class SoundEngine {
   }
 
   playPortal() {
-    if(this.muted||!this._canSchedule()||!this._sample('arrival',.44,1.13))this._passageCue(0,.78,.25);
+    if(this.muted||!this._canSchedule()||!this._sample('arrival',.32,1.13,0,.85))this._passageCue(0,.78,.25);
   }
 
   // Soft musical woodwind call for Crow
@@ -743,7 +733,7 @@ class SoundEngine {
   }
 
   playActTransition() {
-    this._passageCue(1, 3, .32);
+    this._passageCue(1, .7, .16);
   }
 
   // Deep tidal ebb / flood resonance
@@ -802,62 +792,12 @@ class SoundEngine {
     this._passageCue(4.1, .44, .19);
   }
 
-  // Sacred Geometry victory cascade: choir pad swell + modal harp arpeggio
+  // One resonant cue leaves the chapter theme audible under the closing page.
   playWin() {
-    if (this.muted) return;
+    if(this.muted)return;
     this.init();
-    if (!this._canSchedule()) return;
-    this._sample('bell', .32, .68);
-
-    const now = this.ctx.currentTime;
-
-    // 1. Warm sacred choir pad chord
-    [0, 2, 4, 6, 7].forEach((deg) => {
-      const freq = this.noteHz(deg, 0);
-      const osc = this.ctx.createOscillator();
-      const filter = this.ctx.createBiquadFilter();
-      const gain = this.ctx.createGain();
-
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now);
-
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(900, now);
-
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(0.045, now + 0.6);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 3.6);
-
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.masterGain);
-      gain.connect(this.reverbInput);
-
-      osc.start(now);
-      osc.stop(now + 3.8);
-    });
-
-    // 2. Ascending celestial harp cascade
-    WIN_NOTES.forEach((deg, idx) => {
-      const startTime = now + idx * WIN_BEAT_MS / 1000;
-      const freq = this.noteHz(deg, 1);
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, startTime);
-
-      gain.gain.setValueAtTime(0.0001, startTime);
-      gain.gain.linearRampToValueAtTime(0.075, startTime + 0.018);
-      gain.gain.exponentialRampToValueAtTime(0.00008, startTime + 2.4);
-
-      osc.connect(gain);
-      gain.connect(this.masterGain);
-      gain.connect(this.reverbInput);
-
-      osc.start(startTime);
-      osc.stop(startTime + 2.5);
-    });
+    if(!this._canSchedule())return;
+    if(!this._sample('bell',.32,.74,0,2.5))this._strike(this.rootHz*2,this.rootHz*2,.035,.85);
   }
 
   // Soft muted wooden tap when a destination cannot be reached
@@ -1009,7 +949,7 @@ class SoundEngine {
       src.connect(bus);
       bus.gain.cancelScheduledValues(now);
       bus.gain.setValueAtTime(0, now);
-      bus.gain.linearRampToValueAtTime(.68, now + .95);
+      bus.gain.linearRampToValueAtTime(.68, now + (this.chapter>0?3:.95));
       src.start(now, offset);
       this.scoreSource = src;
       this.scoreChapter = this.chapter;
@@ -1017,6 +957,8 @@ class SoundEngine {
       return;
     }
 
+    // Keep the chapter quiet until the recorded score decodes.
+    if(this.chapter>0)return;
     // Subtle hall air texture (filtered noise floor for acoustic stillness)
     if (ctx.createBuffer) {
       const airSrc = ctx.createBufferSource();

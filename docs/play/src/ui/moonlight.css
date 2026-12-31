@@ -97,3 +97,44 @@ html[data-quality=low] #canvas-container:after,html[data-quality=low] .lantern-d
 
 .prelude-film:after{content:"";position:absolute;inset:3% 0;pointer-events:none;background:radial-gradient(ellipse at 50% 43%,#fffbe7,#f5d4a9 55%,#7194a0);opacity:var(--dissolve,0)}
 @media(prefers-reduced-motion:reduce){.prelude-film:after{display:none}}
+
+/* Chapter film and illustrated closing page */
+.prelude-film:before{background:linear-gradient(180deg,#102a38a8,transparent 29%,transparent 63%,#0c2333bf)}
+.prelude-film:after{background:linear-gradient(155deg,#243d49,#142e3b)}
+.prelude-top h2,.prelude-line{font-family:var(--ui-serif)}
+.prelude-chapter{color:#ffdf9c;letter-spacing:.4em}
+#victory-modal,#finale-modal{background:linear-gradient(90deg,#061924fa 1%,#0a2432ed 31%,#102a3a20 70%),var(--postcard) center/cover no-repeat;backdrop-filter:none}
+#victory-modal{justify-content:flex-start;padding-left:9vw}
+#victory-modal .victory-content{width:min(392px,90vw);max-height:94dvh;overflow:auto;background:none;border:none;box-shadow:none;padding:18px 4px;color:#fff1ce}
+#victory-modal .sacred-geometry-icon{color:#ffda89;filter:drop-shadow(0 0 11px #ffb658)}
+#victory-modal .sacred-geometry-icon:before,#victory-modal .sacred-geometry-icon:after{content:"";width:24%;height:1px;background:linear-gradient(90deg,transparent,#ebc581)}
+#victory-modal .sacred-geometry-icon:after{transform:rotate(180deg)}
+#victory-modal h3{font:500 clamp(30px,4vw,46px)/1.45 var(--ui-serif);letter-spacing:.14em;color:#fff1d2;margin:12px 0}
+#victory-line{font:16px/1.7 var(--ui-serif);color:#f4ece0;margin:0 0 28px}
+#victory-modal .victory-stats{background:none;border:solid #ffe0a555;border-width:1px 0;border-radius:0;padding:17px 0;gap:0}
+#victory-modal .vstat{background:none;border:none;gap:6px}
+#victory-modal .vstat+.vstat{border-left:1px solid #ffdfa533}
+#victory-modal .vstat-label{color:#dee9e8}
+#victory-modal .modal-btn-row button{flex:1;min-height:42px}
+#victory-modal #btn-next-level{background:#f6d699;color:#142f39}
+#finale-modal{--postcard:url('../../assets/starlit.webp');justify-content:flex-start;padding-left:5vw}
+#finale-modal .finale-content{background:#081b29db;max-height:92dvh;overflow:auto;border-color:#dbbd7b66}
+@media(prefers-reduced-motion:no-preference){
+ #victory-modal.active .victory-content>*{animation:pageRise .72s ease-out both}
+ #victory-modal.active .victory-content p{animation-delay:.15s}
+ #victory-modal.active .victory-stats{animation-delay:.24s}
+ @keyframes pageRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+}
+@media(max-aspect-ratio:1/1){
+ #victory-modal,#finale-modal{padding:0 4vw 4vh;justify-content:center;align-items:flex-end;background:linear-gradient(0deg,#081f30 5%,#0a2132ef 35%,#0a2132a8 63%,transparent 92%),var(--postcard) 74% top/auto 55% no-repeat,#081f30}
+}
+@media(max-height:550px){
+ #victory-modal{padding-left:5vw}
+ #victory-modal .victory-content{width:min(46vw,370px);padding:4px}
+ #victory-modal .sacred-geometry-icon{display:none}
+ #victory-modal h3{margin:4px 0;font-size:26px}
+ #victory-modal .victory-stats,#victory-line{margin-bottom:12px;padding:6px 0}
+ #victory-line{font-size:14px}
+}
+
+

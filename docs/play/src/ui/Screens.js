@@ -402,6 +402,10 @@ export class Screens {
       const stepsEl = this.doc.getElementById('victory-steps');
       const opsEl = this.doc.getElementById('victory-ops');
       if (chEl) chEl.textContent = d.title || '';
+      const chapter=Number(d.levelId)||1;
+      this.victoryModal?.style?.setProperty('--postcard','url("../../assets/memories/'+chapter+'.webp")');
+      const line=this.doc.getElementById('victory-line');
+      if(line)line.textContent=['路转了个弯，灯还在等你。','水里有两道影子，门后只有一条路。','水落了，愿望浮了上来。','天平静下来，刚好容得下两个人。','城里的钟，又走了一格。','树梢响了一声，小鸟飞远了。','你伸出手，水面也伸出一只手。','退潮以后，信到了。','两片天空，共用一颗星。','风穿过石管，带回了你的回答。','合上星图，归途已经记在心里。','渡台靠岸，月亮也跟了过来。','洞口的天光里，有你借我的那一束。','日影重合，晨钟响了。','这一次，回声和你同时抵达。','隔着镜子，我们走完了同一条路。','两棵树的根，在地底相遇。','终于有一封信，写着我们的名字。','谷底的光，一直通向天亮。'][chapter-1]||'星灯已点亮。';
       if (timeEl) timeEl.textContent = formatDuration(d.elapsedMs || 0);
       if (stepsEl) stepsEl.textContent = String(d.steps || 0);
       if (opsEl) opsEl.textContent = String(d.interactions || 0);
@@ -419,3 +423,4 @@ export class Screens {
     this.refreshTitleControls();
   }
 }
+

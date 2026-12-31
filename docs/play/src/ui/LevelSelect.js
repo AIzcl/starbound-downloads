@@ -57,7 +57,7 @@ export class LevelSelect {
     const heading = this.doc.querySelector('#finale-modal h3');
     const desc = this.doc.querySelector('.finale-desc');
     if (heading) heading.textContent = complete ? '旅程完成' : '旅程记录';
-    if (desc) desc.textContent = complete ? '所有篇章皆已走过。' : `已走过 ${summary.clearedCount} / ${summary.levels.length} 章`;
+    if (desc) desc.textContent = complete ? '走过十九章，最初的那盏灯，已成了满天星光。' : `已走过 ${summary.clearedCount} / ${summary.levels.length} 章`;
     const totalEl = this.doc.getElementById('finale-total-time');
     const fastestEl = this.doc.getElementById('finale-fastest');
     const opsEl = this.doc.getElementById('finale-ops');
@@ -88,3 +88,4 @@ export class LevelSelect {
     }
   }
 }
+

@@ -8,7 +8,7 @@ import {batchStaticArt} from '../art/staticBatch.js';
 
 export const PRELUDE_DURATION=10800;
 export const CHAPTER_STORIES=Object.freeze([
- ['折角花园','garden',0x87ad9c,0xe8cba5,0x477f78,'很久以前，天空的星星会沿着花园的路回家。','一场无声的风暴折叠了道路，也分开了星与灯。','若我们能改变看世界的方式，也许就能重新相遇。'],
+ ['折角花园','garden',0x87ad9c,0xe8cba5,0x477f78,'从前，星星沿着花园的小径回家。','一夜风过，路折了起来。','你在路的那头，替我留了一盏灯。'],
  ['双门回廊','cloister',0x7798af,0xe5c89d,0x63758d,'水渠记得每一个走过回廊的人。','但守门人忘了另一扇门的名字，只留下两个倒影。','星旅伴与灯旅伴将循着倒影，寻找同一片天空。'],
  ['水宫','water',0x325e73,0xb2e0cf,0x346f84,'沉睡的水殿曾收藏所有未实现的愿望。','两座塔在潮水中各守一束光，不能独自照亮归途。','让被遗忘的愿望重新浮出水面。'],
  ['衡塔','balance',0x9589a4,0xeed7bc,0x87769a,'在没有方向的高塔中，时间被放在天平两端。','有人追逐过去，有人等待未来，谁也无法前行。','放下一点重量，留出一条可以并肩走的路。'],
@@ -68,6 +68,16 @@ export function makeStage(spec,pooledActors=null){
  function gem(x,y,z,r=.20,mat=light){return mesh(moving,new THREE.OctahedronGeometry(r),mat,x,y,z);}
  function gear(x,y,z,r){const g=new THREE.Group();g.position.set(x,y,z);g.userData.motion='gear';moving.add(g);mesh(g,new THREE.TorusGeometry(r,.055,8,36),gold,0,0,0);for(let k=0;k<12;k++){const a=k*Math.PI/6,m=box(g,ivory,Math.cos(a)*(r+.045),Math.sin(a)*(r+.045),0,.16,.09,.12);m.rotation.z=a;}return g;}
  const mode=spec.motif;
+ if(mode==='garden'){
+  for(const side of [-1,1]){
+   arch(set,stone,ivory,side*1.84,-4.9,2.5,3.25);
+   for(let i=0;i<9;i++){
+    const petal=mesh(moving,new THREE.SphereGeometry(.045,6,4),rose,side*(.68+(i*1.81)%2.16),0,1.1-i*.37,1,.22,.58);
+    petal.userData.motion='petal';
+   }
+  }
+ }
+
  // Layered horizon, raised garden bed, engraved base and staggered
  // architectural depth. Keep the actors' foreground silhouettes clear.
  const mist=pal(new THREE.Color(spec.sky).lerp(new THREE.Color(0xf1e4ca),.22),spec.ivory,spec.sky);
@@ -170,7 +180,12 @@ export class ChapterPrelude {
   if(!this.active)return;
   const q=preludeBeat(ms),t=ms/1000,{actors,moving,star,core,halo,pts,dust}=this.stage;
   for(let i=0;i<2;i++){const a=actors[i],d=i===0?-1:1,step=Math.sin(t*7+i*Math.PI)*Math.sin(Math.PI*q.approach),lead=(this.spec.id%2===0?0:1)===i,gesture=(lead?ease((q.t-.28)/.20)*(1-ease((q.t-.68)/.15)):ease((q.t-.49)/.17)*(1-ease((q.t-.78)/.12)));a.group.position.set(d*(1.03-.50*q.approach),.012,.72-.49*q.approach-(lead?.14*q.approach:0));a.group.rotation.y=-d*.60*(1-q.reveal);a.body.position.y=Math.abs(step)*.028;a.headGroup.rotation.set(-.03-.09*q.reveal,-d*.12,0);for(const leg of a.legs){a.poseLeg(leg,step*.05*leg.side,Math.max(0,step*leg.side)*.034,step*.45*leg.side);leg.arm.rotation.z=leg.side*(.20+.35*q.reveal+(leg.side===-d?gesture*.62:0));leg.arm.rotation.x=(leg.side===-d?-gesture*.32:0);}a.drape(step*.21,Math.abs(step)*.12,0);}
-  moving.children.forEach((m,i)=>{if(!m.userData.preludeBase)m.userData.preludeBase={z:m.rotation.z,y:m.rotation.y,x:m.rotation.x,py:m.position.y};const r=m.userData.preludeBase,k=m.userData.motion;if(k==='gear')m.rotation.z=r.z+(i%2?-1:1)*t*.22*q.approach;else if(k==='balance')m.rotation.z=r.z*(1-q.reveal)-Math.sin(t*.8)*.06*q.approach;else if(k==='echoCar')m.position.y=r.py+(1.17-r.py)*q.reveal;else if(k==='letter'){m.rotation.x=r.x-.24*q.reveal;m.rotation.y=r.y+m.userData.side*.32*q.approach;m.position.y=r.py+.44*q.reveal+.045*Math.sin(t*1.55+i);}else if(k==='lid')m.rotation.x=r.x-.48*q.approach;else if(k==='orbit'){m.rotation.y=r.y+t*.24;m.rotation.z=r.z+Math.sin(t*.6+i)*.16;}else if(m.geometry?.type==='OctahedronGeometry'||m.geometry?.type==='TorusGeometry'||m.geometry?.type==='SphereGeometry'){m.rotation.y=r.y+t*.27;m.position.y=r.py+.075*Math.sin(t*1.4+i)*q.approach;}});
+  moving.children.forEach((m,i)=>{if(!m.userData.preludeBase)m.userData.preludeBase={z:m.rotation.z,y:m.rotation.y,x:m.rotation.x,py:m.position.y};const r=m.userData.preludeBase,k=m.userData.motion;if(k==='petal'){
+   const fall=(i*.618+t*.115)%1;
+   m.position.y=3.3*(1-fall);m.position.x=(m.userData.baseX??=m.position.x)+.25*Math.sin(t+i);
+   m.rotation.set(t*.78+i,t*.46,i+.55*Math.sin(t));
+   const size=Math.sin(Math.PI*fall);m.scale.set(size,.22*size,.58*size);
+  }else if(k==='gear')m.rotation.z=r.z+(i%2?-1:1)*t*.22*q.approach;else if(k==='balance')m.rotation.z=r.z*(1-q.reveal)-Math.sin(t*.8)*.06*q.approach;else if(k==='echoCar')m.position.y=r.py+(1.17-r.py)*q.reveal;else if(k==='letter'){m.rotation.x=r.x-.24*q.reveal;m.rotation.y=r.y+m.userData.side*.32*q.approach;m.position.y=r.py+.44*q.reveal+.045*Math.sin(t*1.55+i);}else if(k==='lid')m.rotation.x=r.x-.48*q.approach;else if(k==='orbit'){m.rotation.y=r.y+t*.24;m.rotation.z=r.z+Math.sin(t*.6+i)*.16;}else if(m.geometry?.type==='OctahedronGeometry'||m.geometry?.type==='TorusGeometry'||m.geometry?.type==='SphereGeometry'){m.rotation.y=r.y+t*.27;m.position.y=r.py+.075*Math.sin(t*1.4+i)*q.approach;}});
   star.position.set(0,.83+.78*q.reveal+.075*Math.sin(t*2.3),.22);star.scale.setScalar(.45+.72*q.approach);core.rotation.set(t*.57,t*.77,.2);halo.rotation.set(.2,t*.60,.27);
   for(let i=0;i<pts.length/3;i++){const a=i*2.399+t*.09,r=.45+(i%19)*.11;pts.set([Math.cos(a)*r,.18+(i%17)*.115+.11*Math.sin(t+i),Math.sin(a)*r-.45],i*3);}dust.geometry.attributes.position.needsUpdate=true;
   this.stage.glow.intensity=this.game.renderQuality==='low'?0:(.32+q.approach*.8+q.reveal*1.2)*(.96+.04*Math.sin(4*t));
@@ -178,12 +193,13 @@ export class ChapterPrelude {
   this.stage.key.intensity=.76-.22*q.reveal;
   this.stage.hemi.intensity=.49-.14*q.reveal;
   this.stage.bloom.material.uniforms.strength.value=.52+.53*q.reveal+.10*Math.sin(t*2);
-  this.ui.style.setProperty('--dissolve',String(Math.max(0,1-Math.abs(q.t-.83)/.055)**2));
+  this.ui.style.setProperty('--dissolve',String(ease(1-Math.abs(q.t-.83)/.092)));
   if(q.beat===2&&this.lastBeat===1){
-    this.game.levelFlow.sound?.playArrival?.();
+    if(this.spec.id!==1)this.game.levelFlow.sound?.playArrival?.();
     if(this.game.controls?.mode==='gamepad')this.game.controls.rumble('star');
   }
-  if(q.beat!==this.lastBeat){this.ui.querySelector('.prelude-line').textContent=this.spec.lines[q.beat];this.lastBeat=q.beat;}
+  if(q.beat!==this.lastBeat){const line=this.ui.querySelector('.prelude-line');line.textContent=this.spec.lines[q.beat];
+    if(!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)line.animate?.([{opacity:0},{opacity:1}],{duration:580});this.lastBeat=q.beat;}
   this.ui.querySelector('.prelude-track i').style.transform='scaleX('+q.t+')';
   return q;
  }
@@ -193,8 +209,9 @@ export class ChapterPrelude {
   // Independent cinematic camera. Wide reveal, intimate two-shot, pull
   // back to actual map; no mutation of gameplay camera or player anchors.
   if(q.t>.83){r.render(this.game.scene,this.game.camera);return true;}
-  const zoom=aspect<1.30?1.30/aspect:1,dist=(5.7-1.15*q.approach+.26*q.reveal)*zoom;
-  const angles=[.84,-.8,.42,1.05,-1.05,.65,-.75,.87,-.62,1.10,-.9,.50,-.52,.84,-.64,.47,-.87,.95,-.72],angle=angles[this.spec.id-1]??0;this.camera.aspect=aspect;this.camera.position.set(angle*(1-q.approach)+.07*Math.sin(ms*.0008),2.06-.40*q.approach+(this.spec.id===9?.22:0),dist);this.camera.lookAt(0,.94+.12*q.reveal,-.28);this.camera.updateProjectionMatrix();
+  const zoom=Math.min(1.74,Math.max(1,1.04/aspect)),dist=(6.45-2*q.approach+.35*q.reveal)*zoom;
+  this.stage.s.fog.near=dist+1.15;this.stage.s.fog.far=dist+8.8;
+  const angles=[.84,-.8,.42,1.05,-1.05,.65,-.75,.87,-.62,1.10,-.9,.50,-.52,.84,-.64,.47,-.87,.95,-.72],angle=angles[this.spec.id-1]??0;this.camera.aspect=aspect;this.camera.position.set(angle*(1.48-1.68*q.approach)+.07*Math.sin(ms*.0008),2.56-.96*q.approach+(this.spec.id===9?.22:0),dist);this.camera.lookAt(0,.94+.12*q.reveal,-.28);this.camera.updateProjectionMatrix();
   this.stage.bloom.quaternion.copy(this.camera.quaternion);
   const shadows=r.shadowMap,previous=shadows.enabled;
   shadows.enabled=this.game.renderQuality!=='low';
